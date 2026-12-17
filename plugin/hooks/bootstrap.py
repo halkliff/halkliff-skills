@@ -153,6 +153,11 @@ def main() -> int:
         if not isinstance(event, dict):
             return _error("host event must be a JSON object")
         event_name = event.get("hook_event_name") or event.get("hookEventName")
+        # Codex flattens collaboration.spawn_agent without a separator.
+        # Keep the pinned runtime's existing spawn_agent input contract.
+        if event_name == "PreToolUse" and event.get("tool_name") == "collaborationspawn_agent":
+            event["tool_name"] = "spawn_agent"
+            raw = json.dumps(event, separators=(",", ":")).encode("utf-8")
         active_dispatch = event_name == "PreToolUse" and event.get("tool_name") in ("spawn_agent", "Agent")
         if event_name not in SUPPORTED_EVENTS:
             return 0

@@ -94,7 +94,7 @@ class PluginBuildTests(unittest.TestCase):
         (plugin / "skills" / "orchestrate-work-plugin" / "agents").mkdir(parents=True)
         manifest = self._portable_manifest()
         (plugin / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
-        (plugin / "hooks" / "hooks.json").write_text('{"hooks":{}}\n', encoding="utf-8")
+        shutil.copyfile(SOURCE_ROOT / "plugin/hooks/hooks.json", plugin / "hooks/hooks.json")
         (plugin / "hooks" / "bootstrap.py").write_text("bootstrap fixture\n", encoding="utf-8")
         (plugin / "scripts" / "orchestration.py").write_text("cli fixture\n", encoding="utf-8")
         (plugin / "scripts" / "operation_policy.py").write_text("policy helper fixture\n", encoding="utf-8")
@@ -212,6 +212,15 @@ class PluginBuildTests(unittest.TestCase):
         self.assertEqual(info["manifest_pins"], {"fixture-upstream": self.pin})
         self.assertEqual(self._git(self.repo, "rev-parse", "HEAD"), before_parent_head)
         self.assertEqual(self._git(self.upstream, "rev-parse", "HEAD"), before_upstream_head)
+
+    def test_rejects_handler_options_at_hook_file_root_before_packaging(self) -> None:
+        path = self.repo / "plugin/hooks/hooks.json"
+        config = json.loads(path.read_text(encoding="utf-8"))
+        config["additionalContextLimit"] = 1024
+        path.write_text(json.dumps(config), encoding="utf-8")
+        result = self._run("--dest", str(self.destination), success=False)
+        self.assertIn(b"additionalContextLimit", result.stderr)
+        self.assertFalse(self.destination.exists())
 
     def test_identical_destination_is_unchanged_and_conflict_is_never_overwritten(self) -> None:
         self._run("--dest", str(self.destination))

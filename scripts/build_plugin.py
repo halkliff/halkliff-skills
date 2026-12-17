@@ -263,6 +263,19 @@ def _plugin_manifests_match(portable_bytes: bytes, overlay_bytes: bytes) -> bool
     return True
 
 
+def _validate_hook_root(contents: bytes) -> None:
+    # Codex rejects the whole file when a handler option appears at the root.
+    try:
+        config = json.loads(contents.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise BuildError(f"invalid hooks/hooks.json: {exc}") from exc
+    if not isinstance(config, dict) or not isinstance(config.get("hooks"), dict):
+        raise BuildError("hooks/hooks.json must contain a hooks object")
+    unknown = config.keys() - {"description", "hooks"}
+    if unknown:
+        raise BuildError(f"unknown top-level fields in hooks/hooks.json: {', '.join(sorted(unknown))}")
+
+
 def _load_payload(repo: Path, plugin: str = "orchestration") -> tuple[dict[str, bytes], dict[str, str], str]:
     try:
         profile = PLUGIN_PROFILES[plugin]
@@ -295,6 +308,8 @@ def _load_payload(repo: Path, plugin: str = "orchestration") -> tuple[dict[str, 
         local_plugin_files[overlay_source] = overlay
     for source, contents in local_plugin_files.items():
         target = source.removeprefix(f"{profile.source}/")
+        if target == "hooks/hooks.json":
+            _validate_hook_root(contents)
         _add_payload(payload, target, contents)
 
     license_path = _path(repo, "LICENSE", "top-level license")

@@ -10,7 +10,7 @@ The standalone skill installation remains available separately.
 From the repository root, run:
 
 ```powershell
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.1
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.3
 ```
 
 To validate sources and destination safety without writing the package, add
@@ -25,7 +25,7 @@ to rebuild. A conflicting destination is left untouched; choose a fresh output
 directory when package inputs change.
 
 The repository's local marketplace entry points to
-`work/plugin-package/halkliff-orchestration-0.2.1`. Build first, then install that
+`work/plugin-package/halkliff-orchestration-0.2.3`. Build first, then install that
 local marketplace plugin through Codex. Plugin installation and hook trust are
 separate host actions; building or installing alone does not establish that
 hooks are trusted or that the host has delivered events to them.
@@ -46,9 +46,11 @@ The assembled package contained 90 files and 13 support skills. Its pinned
 coordinator enrollment, simulated dispatch guard, 772-byte recovery output,
 and refusal to register the author checkout passed package checks.
 
-Live desktop hook coverage remains unverified by those checks. Complete the
-host's hook trust review and any required reload, then observe a real event for
-an explicitly activated session before reporting live coverage.
+After an update, refresh **Settings > Hooks** or open `/hooks` in the CLI.
+Check that Halkliff orchestration lists `PreToolUse`, `SessionStart`,
+`SubagentStart` and `SubagentStop` without a loading error. Review and trust
+the hooks before use. Verify delivery with an observed event from an explicitly
+activated session.
 
 For an update, build into a fresh directory beneath `work/`, then change that
 plugin's `source.path` in `.agents/plugins/marketplace.json` to the new
@@ -268,7 +270,9 @@ The helper does not repack, copy, or repair Git objects.
 
 The installed hook bootstrap is read-only until an exact active session binding
 is found. It then verifies the pinned package before routing to the pinned CLI.
-For supported local `spawn_agent` and `Agent` events it requires explicit
+The bootstrap maps Codex's flattened `collaborationspawn_agent` name to
+`spawn_agent` before forwarding the event. This keeps existing runtime pins
+intact. For supported local `spawn_agent` and `Agent` events the guard requires explicit
 model/effort and `fork_turns: "none"`. A policy-free run uses the default
 Luna/xHigh or GPT-6.2 Sol/High or xHigh guard; a selected-policy run checks its
 actual role/grant/revision instead. The core resolves author run overrides and

@@ -73,7 +73,7 @@ python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkli
 Build the local plugin with its selected dependency resources:
 
 ```sh
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.1
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.3
 ```
 
 The plugin exposes `$orchestrate-work-plugin`, a small adapter to the existing

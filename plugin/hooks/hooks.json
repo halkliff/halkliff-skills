@@ -1,9 +1,8 @@
 {
-  "additionalContextLimit": 1024,
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "spawn_agent|Agent",
+        "matcher": "spawn_agent|Agent|collaborationspawn_agent",
         "hooks": [
           {
             "type": "command",

@@ -186,6 +186,23 @@ class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
                     self.assertTrue(decision["permissionDecisionReason"])
         self.assertFalse((self.root / "unused-host-data").exists())
 
+    def test_namespaced_spawn_reaches_the_pinned_guard(self) -> None:
+        self.activate()
+        name = "collaborationspawn_agent"
+        blocked = self.spawn("enrolled") | {"tool_name": name}
+        config = json.loads((self.package / "hooks/hooks.json").read_bytes())
+        self.assertIn(name, config["hooks"]["PreToolUse"][0]["matcher"].split("|"))
+        denial = self.hook(blocked).stdout
+        self.assertTrue(denial, "Namespaced dispatch skipped the guard")
+        self.assertEqual(json.loads(denial)["hookSpecificOutput"]["permissionDecision"], "deny")
+        allowed = self.spawn("enrolled", model="gpt-6-luna", reasoning_effort="xhigh", fork_turns="none")
+        allowed.update(tool_name=name, tool_use_id="allowed")
+        self.assertEqual(self.hook(allowed).stdout, b"")
+        self.assertEqual(self.hook(blocked | {"tool_name": "other_spawn_agent"}).stdout, b"")
+        status = self.cli("status", "--session", "enrolled")
+        self.assertEqual(status["observed_events"], {"PreToolUse": 2})
+        self.assertEqual(status["guard_denials"], 1)
+
     def test_installed_update_preserves_snapshot_and_missing_pin_denies_dispatch(self) -> None:
         active = self.activate()
         pinned_cli = Path(active["cli"])
