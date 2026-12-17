@@ -86,9 +86,18 @@ preflight. The existing skill retains goal definition, coordination, holds and
 acceptance. Retirement preflight reports whether a checkout can be retired;
 cleanup remains its owner's action.
 
-Follow the [plugin setup and verification guide](docs/orchestration-plugin.md)
-for local marketplace installation, session registration and hook trust.
-Installation, hook trust and observed desktop interception are separate checks.
+After [registering the local marketplace](docs/orchestration-plugin.md#install-and-verify-hooks),
+run the following command to install or update the orchestration plugin and
+check its hooks through Codex.
+
+```sh
+python scripts/check_plugin_hooks.py --install
+```
+
+If Codex needs a trust review, open **Settings > Hooks**. After review,
+run `python scripts/check_plugin_hooks.py` to verify without reinstalling.
+The check exercises worker dispatch, startup, completion and context recovery
+with local model replies. The separate review plugin has no hooks.
 
 ## Use
 

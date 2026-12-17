@@ -24,38 +24,40 @@ fingerprint derived from the sorted hash map. An identical destination is safe
 to rebuild. A conflicting destination is left untouched; choose a fresh output
 directory when package inputs change.
 
-The repository's local marketplace entry points to
-`work/plugin-package/halkliff-orchestration-0.2.3`. Build first, then install that
-local marketplace plugin through Codex. Plugin installation and hook trust are
-separate host actions; building or installing alone does not establish that
-hooks are trusted or that the host has delivered events to them.
+## Install and verify hooks
 
-After building that destination, register this repository and install
-its available local plugin:
+Register this checkout once, using its absolute path.
 
 ```powershell
 codex plugin marketplace add "<repository-root>" --json
-codex plugin list --marketplace halkliff-local --available --json
-codex plugin add halkliff-orchestration@halkliff-local --json
 ```
 
-Use the absolute repository root for `<repository-root>`. On 2026-09-30, Codex
-CLI 0.159 accepted the portable root `plugin.json`, discovered the marketplace
-entry, and installed version 0.1.0. No compatibility overlay was required.
-The assembled package contained 90 files and 13 support skills. Its pinned
-coordinator enrollment, simulated dispatch guard, 772-byte recovery output,
-and refusal to register the author checkout passed package checks.
+For each update, bump the version in `plugin/plugin.json`, build into a fresh
+`work/plugin-package/halkliff-orchestration-<version>` directory and point
+the orchestration entry in `.agents/plugins/marketplace.json` there. After
+checking the packaged commands, install the build and verify it in Codex.
 
-After an update, refresh **Settings > Hooks** or open `/hooks` in the CLI.
-Check that Halkliff orchestration lists `PreToolUse`, `SessionStart`,
-`SubagentStart` and `SubagentStop` without a loading error. Review and trust
-the hooks before use. Verify delivery with an observed event from an explicitly
-activated session.
+```powershell
+python scripts/check_plugin_hooks.py --install
+```
 
-For an update, build into a fresh directory beneath `work/`, then change that
-plugin's `source.path` in `.agents/plugins/marketplace.json` to the new
-repository-relative directory before reloading or reinstalling it through
-Codex. Updating the package or marketplace leaves active runtime snapshots pinned.
+| Exit | Meaning | Next step |
+| --- | --- | --- |
+| 0 | The installed package matches the build. All four hooks passed. | Record the version and fingerprint with the update. |
+| 1 | A prerequisite or live check failed. | Inspect the reported failure. An installed update stays in place until you change it. |
+| 2 | Codex needs the author's trust decision. | Refresh **Settings > Hooks** or open `/hooks`. Review the four hooks, then rerun without `--install`. |
+
+To verify the current installation after trust review or a Codex upgrade, run
+`python scripts/check_plugin_hooks.py`. It checks the current sources, pinned
+dependencies and installed files. It leaves hook trust and active runs alone.
+
+The check runs the installed Codex app server in a temporary project with its
+own session registry and runtime data. A loopback provider supplies scripted
+model replies. Codex must block a worker missing model and effort, allow a valid
+worker, record one start and one stop, then deliver the pinned recovery context
+in the first model request after compaction. Codex loads the current profile,
+so other trusted hooks may also run. Only events from the installed orchestration
+package count. The check does not exercise the desktop UI or evaluate a hosted model.
 
 ## Invoke and activate explicitly
 

@@ -20,8 +20,16 @@ with `scripts/build_plugin.py`; preserve the upstream working checkouts. The
 plugin wrapper is explicit-only and packaged dependencies are resources, not
 additional discoverable skills. Keep run JSON mechanical; the existing skill
 owns requirements, holds and acceptance. Verify packaged commands and supported
-hook behavior before installation. Hook trust and live desktop interception need
-separate evidence; installation alone proves neither.
+hook behavior before installation.
+
+For an authorized local orchestration plugin install or update, follow the
+[live hook check](docs/orchestration-plugin.md#install-and-verify-hooks).
+Run `python scripts/check_plugin_hooks.py --install` after building. Exit 2
+means Codex needs the author's trust review. Never grant or bypass trust.
+After review, rerun without `--install`. Require exit 0 on the exact installed
+build before reporting a verified update or pushing a release that requires
+live checks. Report any skipped or failed check. Desktop chat interception
+needs separate evidence. A source-only change needs no installation.
 
 Build the separate review plugin with `scripts/build_plugin.py --plugin review`.
 Its wrapper loads `review-work` and bundled resources directly; it has no session
