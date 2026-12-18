@@ -1,0 +1,5 @@
+interface:
+  display_name: "No Prose"
+  short_description: "Propose evidence-backed instruction changes"
+policy:
+  allow_implicit_invocation: false

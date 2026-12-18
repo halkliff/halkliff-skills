@@ -5,9 +5,13 @@ from this checkout. It installs the complete dependency set. Do not install only
 `skills/orchestrate-work`, overwrite a conflicting destination, or execute upstream
 setup scripts. Use `--dest` for isolated checks.
 
-For changes, apply pstack-principles and unslop. `dependencies.json` owns the file
-mapping and upstream revisions. Keep upstream submodules unchanged except for an
-explicit dependency update; Codex adaptations belong in `adapters/`.
+Apply pstack-principles for changes. Invoke `unslop`, `benchmark-checklist` or
+`no-prose` only on an explicit user request for that skill. Relay the request
+when delegating it.
+
+`dependencies.json` owns the file mapping and upstream revisions. Keep upstream
+submodules unchanged except for an explicit dependency update. Codex adaptations
+belong in `adapters/`.
 Preserve `orchestrate-work`'s explicit-only invocation policy and upstream notices.
 
 Verify installer changes with `python -m unittest discover -s tests -v`, followed

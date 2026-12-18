@@ -201,7 +201,7 @@ Route supporting skills by the task, not as a universal reading list:
 | Test reviewer/probe author | `test-audit`; observable contract, credible regression, gap and real entry point |
 | Demonstrated recurring mistake analysis | `correct` methods in audit mode only; propose strongest prevention with evidence, without a wider sweep or repairs |
 | Check planner or verifier | Existing project verifier; `create-verification-skill` as a procedure template or `maintain-verification-skill` for source/live reconciliation, without creating/editing skills |
-| Report author and summarizers | `unslop`; preserve precise claims and the author's deliberate voice |
+| Report author and summarizers | `unslop` only on explicit user request. Preserve precise claims and the author's deliberate voice |
 | Main preparing work-chat continuation | `handoff`; one concise accepted-results handoff linked to the dataset |
 
 `test-audit` may be an optional global skill rather than a bundled dependency.

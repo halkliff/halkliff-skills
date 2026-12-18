@@ -1,30 +1,30 @@
 ---
 name: grilling
-description: Grill the user relentlessly about a plan, decision, or idea. Use when the user wants to stress-test their thinking, or uses any 'grill' trigger phrases.
+description: Interview the user when they request grilling or a design decision session. Resolve dependencies in rounds with contextual options.
 ---
 
-Interview the user relentlessly until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
+# Grilling
 
-Work the tree in **rounds**. The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask the whole frontier in one round: number each question and give your recommended answer. Then wait for the user's answers before the next round.
+Start from the current discussion. For “any open decisions? $Grill me”, resume the unresolved decisions. Preserve settled answers and constraints. Look up facts directly or give a worker a bounded research question. Identify unknowns honestly.
 
-Format a round like so:
+Map decisions and their prerequisites. Ask independent, answerable questions together in numbered rounds. For large trees, group related decisions into manageable rounds. Hold dependent questions until their prerequisites are settled. Wait for the answers after each round.
 
-```
-❓ **Q1** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+## Design choices
 
-➡️ <your recommended answer>
+Explain what happens today, who is affected and what the choice changes. Give the relevant evidence or a concrete example. Offer distinct feasible options with comparable consequences. Include keeping current behavior when viable. Give a recommendation after the options and say what would change it. Leave room for another answer or deferral. Never infer consent from a default.
 
----
+For a difficult interface question, use [codebase-design’s alternative interface exercise](../codebase-design/DESIGN-IT-TWICE.md) when useful. Bring back the trade-offs the caller will notice.
 
-❓ **Q2** - **<question title>**: <question body, might be multiple paragraphs, including multiple choices>
+> **1. What happens to a late worker result?** A retry has already started. The old result may still help debugging.
+>
+> A. Discard it. Storage stays small, but the investigation loses evidence.
+>
+> B. Archive it separately. Reviewers can inspect it, at the cost of retention rules.
+>
+> I recommend B if the evidence can be retained safely. Neither option lets the old result complete the retry.
 
-➡️ <your recommended answer>
-```
+## Quick decisions
 
-Word each question so "yes" accepts your recommended answer.
+For a genuine binary choice, ask a short yes/no question and explain both outcomes. Keep the recommendation separate. Never turn a multi-way decision into agreement with a preferred answer.
 
-Each round the user answers reshapes the tree: settled decisions push the frontier outward and unblock questions that depended on them. Recompute the frontier and ask the next round. A question whose answer depends on another question still open in this round belongs to a _later_ round, not this one.
-
-Finding _facts_ is your job, never the user's. When a frontier question needs a fact from the environment (filesystem, tools, etc.), give an available sub-agent a fresh context with the bounded question, settled prerequisites, and relevant source pointers. Look it up directly when delegation is unavailable. Only downstream questions wait for the evidence; ask the rest of the frontier now. The _decisions_ are the user's: put each to them and wait.
-
-The session is done when the frontier is empty: every branch of the design tree visited, nothing left silently assumed. Do not act on it until the user confirms you have reached a shared understanding.
+Accept shorthand such as “1B, 2 yes, 3 defer”. Recompute the remaining branches. Clarify ambiguous answers. Finish with decisions, deferrals and their consequences, or say when no decisions remain. An interview alone grants no implementation authority.

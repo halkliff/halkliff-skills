@@ -20,7 +20,7 @@ and capacity constraints; loading this skill does not create recursive agents.
    give the parent the conclusion and absolute report path. Do not create a file
    merely to pass a message.
 3. For reports, use the contract's output path or the established research location.
-   Apply `unslop` to research deliverables and author-facing prose; routine internal
+   Apply `unslop` only on explicit user request. Routine internal
    exchanges need no separate prose pass.
 
 An unclear assignment or evidence standard follows the parent's escalation

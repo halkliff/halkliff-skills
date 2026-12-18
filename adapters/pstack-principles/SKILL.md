@@ -41,7 +41,7 @@ or named agents. When a worker is unavailable, do the bounded work directly.
 
 ## Verification
 
-- Explain a measured number before trusting, reporting, or acting on it: establish what limits it, rule out errors or skipped work, and keep run count, spread, and evidence with the claim. Use [Explain the number](references/principle-explain-the-number.md) for the principle and `benchmark-checklist` for performance measurements; label requested one-run ballparks as such.
+- Explain a measured number before trusting, reporting, or acting on it: establish what limits it, rule out errors or skipped work, and keep run count, spread, and evidence with the claim. Use [Explain the number](references/principle-explain-the-number.md) for the principle and invoke `benchmark-checklist` only on explicit user request. Label requested one-run ballparks as such.
 - Prove the real artifact works. A build or an agent's report is not enough when a narrower runtime check is possible.
 - Reproduce symptoms and trace them to the first wrong decision instead of adding guards that hide it. Handling a legitimate state at the point that failed can itself be the root-cause fix.
 - Break multi-step work into units that each end in a verifiable state.

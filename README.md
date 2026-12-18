@@ -67,13 +67,13 @@ installation needs fresh calibration before regular reliance on its Ready verdic
 Build the review package with:
 
 ```sh
-python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkliff-review-0.2.1
+python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkliff-review-0.2.2
 ```
 
 Build the local plugin with its selected dependency resources:
 
 ```sh
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.3
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.4
 ```
 
 The plugin exposes `$orchestrate-work-plugin`, a small adapter to the existing
@@ -102,8 +102,8 @@ with local model replies. The separate review plugin has no hooks.
 ## Use
 
 Invoke `$orchestrate-work` with the work you want to pursue. Setup uses
-`in-your-own-words`, `sharpen` and `define-goal`, requires `unslop` for author-facing prose and deliverables, and follows the communication
-and uncertainty rules in the [skill](skills/orchestrate-work/SKILL.md).
+`in-your-own-words`, `sharpen` and `define-goal`. The
+[skill](skills/orchestrate-work/SKILL.md) defines communication and escalation.
 
 Confirm the understood outcome and proposed verification process before goal
 activation or implementation. One setup proposal covers requirements, reserved
@@ -116,8 +116,8 @@ methods within its criteria and resource boundaries. See
 The verification generators contribute launch, readiness, real user journeys,
 evidence and cleanup procedures. Orchestration records a process in its existing
 plan or one linked `verification.md`, rather than creating a skill for every run.
-`chief-of-staff` adds bounded environment improvements during setup or recurring
-friction; it preserves the agreed scope and existing delegation rules.
+`ea` supports scoped delegation and environment improvements under the same
+authority, goal and hold rules. Existing `chief-of-staff` calls forward to `ea`.
 
 Setup settles [live-goal or goal-free execution](skills/orchestrate-work/references/runtime.md#goals).
 Each new run explicitly chooses its mode, recommending a live goal defined with
@@ -193,9 +193,11 @@ subagent capabilities described in its runtime reference. Installing Markdown
 does not grant unavailable tools or models. Other agent runtimes need a reviewed
 runtime adapter before executing this hierarchy.
 
-`orchestrate-work` has `policy.allow_implicit_invocation: false`. Its dependencies
-retain their own invocation policies; `unslop` remains an always-applied prose
-skill. If the running client has not refreshed its skill inventory, reload it.
+Invoke `unslop`, `benchmark-checklist` and `no-prose` explicitly. A delegated
+assignment must carry the author's request. The first `no-prose` audit is
+read-only and returns a proposal. Use `grill-me` for a design interview or
+`grill-with-docs` for an interview with glossary work. Neither starts
+implementation. Reload the client if the skill inventory needs a refresh.
 
 ## Completion
 
@@ -211,15 +213,17 @@ pinned instructions until you explicitly migrate them.
 | Source | Selected skills |
 | --- | --- |
 | This collection | `orchestrate-work`, `review-work`, `define-goal` |
-| pstack, adapted for Codex | `pstack-principles`, `unslop`, `how`, `why`, `blast-radius`, `no-comments`, `benchmark-checklist`, `correct`, `in-your-own-words`, `sharpen`, `create-verification-skill`, `maintain-verification-skill` |
-| Matt Pocock, with selected compatibility adaptations | `grilling`, `writing-for-agents`, `domain-modeling`, `codebase-design`, `research`, `handoff`, `chief-of-staff` |
+| pstack, adapted for Codex | `pstack-principles`, `unslop`, `how`, `why`, `blast-radius`, `no-comments`, `benchmark-checklist`, `correct`, `in-your-own-words`, `sharpen`, `no-prose`, `create-verification-skill`, `maintain-verification-skill` |
+| Matt Pocock, with selected compatibility adaptations | `grilling`, `grill-me`, `grill-with-docs`, `writing-for-agents`, `domain-modeling`, `codebase-design`, `research`, `handoff`, `ea`, `chief-of-staff`, `perfect-docs` |
 | Additional pstack skills | `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `reframe` |
 
 Use the formal verification pair to create or maintain a repeatable check for a
 specific invariant. The existing verification pair exercises the application's
 public behavior. For TLA+ work, `statechart` runs TLC and writes a Mermaid chart
 and a report of counterexamples. It needs a supported TypeScript runtime, Java
-and TLC when invoked. `reframe` helps turn an ambiguous description into a
+and TLC when invoked. For Lean 4 proofs it can inspect steps, dependencies,
+gaps and trusted axioms. See the [Windows runtime guide](adapters/statechart/references/windows.md)
+for the separate Lean and Lake prerequisites. `reframe` helps turn an ambiguous description into a
 precise prompt using terminology from the relevant field.
 
 The exact file list and pinned revisions live in [dependencies.json](dependencies.json).

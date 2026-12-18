@@ -5,13 +5,13 @@
       "id": "cursor-pstack",
       "path": "upstream/cursor-plugins",
       "url": "https://github.com/cursor/plugins.git",
-      "commit": "005d8f6e8ec057b738adcd08a08b30db0478402d"
+      "commit": "21fd23b108e61ccfbc99f48a07a3168dbec8e052"
     },
     {
       "id": "mattpocock",
       "path": "upstream/mattpocock-skills",
       "url": "https://github.com/mattpocock/skills.git",
-      "commit": "abeeaf95660ba9e8b7c753eb38f441ca707a8823"
+      "commit": "61703f8f71d668e40369940cc95e0d758d02e67b"
     }
   ],
   "skills": [
@@ -253,6 +253,10 @@
         {
           "source": "adapters/unslop/references/patterns.md",
           "target": "references/patterns.md"
+        },
+        {
+          "source": "adapters/unslop/agents/openai.yaml",
+          "target": "agents/openai.yaml"
         }
       ],
       "origin": {
@@ -442,7 +446,7 @@
       "name": "domain-modeling",
       "files": [
         {
-          "source": "upstream/mattpocock-skills/skills/engineering/domain-modeling/ADR-FORMAT.md",
+          "source": "adapters/domain-modeling/ADR-FORMAT.md",
           "target": "ADR-FORMAT.md"
         },
         {
@@ -531,8 +535,16 @@
         {
           "source": "upstream/cursor-plugins/pstack/LICENSE",
           "target": "LICENSE.upstream.txt"
+        },
+        {
+          "source": "adapters/benchmark-checklist/agents/openai.yaml",
+          "target": "agents/openai.yaml"
         }
-      ]
+      ],
+      "origin": {
+        "upstream": "cursor-pstack",
+        "path": "upstream/cursor-plugins/pstack/skills/benchmark-checklist"
+      }
     },
     {
       "name": "handoff",
@@ -549,7 +561,11 @@
           "source": "upstream/mattpocock-skills/LICENSE",
           "target": "LICENSE.upstream.txt"
         }
-      ]
+      ],
+      "origin": {
+        "upstream": "mattpocock",
+        "path": "upstream/mattpocock-skills/skills/productivity/handoff"
+      }
     },
     {
       "name": "correct",
@@ -566,7 +582,11 @@
           "source": "upstream/cursor-plugins/pstack/LICENSE",
           "target": "LICENSE.upstream.txt"
         }
-      ]
+      ],
+      "origin": {
+        "upstream": "cursor-pstack",
+        "path": "upstream/cursor-plugins/pstack/skills/correct"
+      }
     },
     {
       "name": "in-your-own-words",
@@ -628,7 +648,7 @@
       ],
       "origin": {
         "upstream": "mattpocock",
-        "path": "upstream/mattpocock-skills/skills/in-progress/chief-of-staff"
+        "path": "upstream/mattpocock-skills/skills/in-progress/ea"
       }
     },
     {
@@ -869,6 +889,94 @@
         {
           "source": "adapters/statechart/scripts/statechart",
           "target": "scripts/statechart"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/backends/lemma-chart.ts",
+          "target": "scripts/lean/backends/lemma-chart.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/backends/mermaid.ts",
+          "target": "scripts/lean/backends/mermaid.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/backends/proof-chart.ts",
+          "target": "scripts/lean/backends/proof-chart.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/backends/report.ts",
+          "target": "scripts/lean/backends/report.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/Extract.lean",
+          "target": "scripts/lean/Extract.lean"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/frontends/facts.ts",
+          "target": "scripts/lean/frontends/facts.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/frontends/view.ts",
+          "target": "scripts/lean/frontends/view.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/ir.ts",
+          "target": "scripts/lean/ir.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/attribute.ts",
+          "target": "scripts/lean/passes/attribute.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/blocks.ts",
+          "target": "scripts/lean/passes/blocks.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/budget.ts",
+          "target": "scripts/lean/passes/budget.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/check.ts",
+          "target": "scripts/lean/passes/check.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/contract.ts",
+          "target": "scripts/lean/passes/contract.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/fold.ts",
+          "target": "scripts/lean/passes/fold.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/inline.ts",
+          "target": "scripts/lean/passes/inline.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/mark.ts",
+          "target": "scripts/lean/passes/mark.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/reduce.ts",
+          "target": "scripts/lean/passes/reduce.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/trust.ts",
+          "target": "scripts/lean/passes/trust.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/passes/view-lemmas.ts",
+          "target": "scripts/lean/passes/view-lemmas.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/pipeline.ts",
+          "target": "scripts/lean/pipeline.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/run.ts",
+          "target": "scripts/lean/run.ts"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/skills/statechart/scripts/lean/toolchain.ts",
+          "target": "scripts/lean/toolchain.ts"
         }
       ],
       "origin": {
@@ -895,6 +1003,135 @@
       "origin": {
         "upstream": "cursor-pstack",
         "path": "upstream/cursor-plugins/pstack/skills/reframe"
+      }
+    },
+    {
+      "name": "ea",
+      "files": [
+        {
+          "source": "adapters/ea/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "adapters/ea/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "upstream/mattpocock-skills/LICENSE",
+          "target": "LICENSE.upstream.txt"
+        }
+      ],
+      "origin": {
+        "upstream": "mattpocock",
+        "path": "upstream/mattpocock-skills/skills/in-progress/ea"
+      }
+    },
+    {
+      "name": "grill-me",
+      "files": [
+        {
+          "source": "adapters/grill-me/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "upstream/mattpocock-skills/skills/productivity/grill-me/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "upstream/mattpocock-skills/LICENSE",
+          "target": "LICENSE.upstream.txt"
+        }
+      ],
+      "origin": {
+        "upstream": "mattpocock",
+        "path": "upstream/mattpocock-skills/skills/productivity/grill-me"
+      }
+    },
+    {
+      "name": "grill-with-docs",
+      "files": [
+        {
+          "source": "adapters/grill-with-docs/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "upstream/mattpocock-skills/skills/engineering/grill-with-docs/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "upstream/mattpocock-skills/LICENSE",
+          "target": "LICENSE.upstream.txt"
+        }
+      ],
+      "origin": {
+        "upstream": "mattpocock",
+        "path": "upstream/mattpocock-skills/skills/engineering/grill-with-docs"
+      }
+    },
+    {
+      "name": "perfect-docs",
+      "files": [
+        {
+          "source": "adapters/perfect-docs/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "upstream/mattpocock-skills/skills/in-progress/perfect-docs/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "upstream/mattpocock-skills/skills/in-progress/perfect-docs/examples.md",
+          "target": "examples.md"
+        },
+        {
+          "source": "upstream/mattpocock-skills/skills/in-progress/perfect-docs/guides.md",
+          "target": "guides.md"
+        },
+        {
+          "source": "adapters/perfect-docs/learn.md",
+          "target": "learn.md"
+        },
+        {
+          "source": "upstream/mattpocock-skills/skills/in-progress/perfect-docs/links.md",
+          "target": "links.md"
+        },
+        {
+          "source": "adapters/perfect-docs/reference.md",
+          "target": "reference.md"
+        },
+        {
+          "source": "adapters/perfect-docs/style.md",
+          "target": "style.md"
+        },
+        {
+          "source": "upstream/mattpocock-skills/LICENSE",
+          "target": "LICENSE.upstream.txt"
+        }
+      ],
+      "origin": {
+        "upstream": "mattpocock",
+        "path": "upstream/mattpocock-skills/skills/in-progress/perfect-docs"
+      }
+    },
+    {
+      "name": "no-prose",
+      "files": [
+        {
+          "source": "adapters/no-prose/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "adapters/no-prose/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "upstream/cursor-plugins/pstack/LICENSE",
+          "target": "LICENSE.upstream.txt"
+        }
+      ],
+      "origin": {
+        "upstream": "cursor-pstack",
+        "path": "upstream/cursor-plugins/pstack/skills/no-prose"
       }
     }
   ]

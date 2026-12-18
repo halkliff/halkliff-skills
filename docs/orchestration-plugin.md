@@ -10,7 +10,7 @@ The standalone skill installation remains available separately.
 From the repository root, run:
 
 ```powershell
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.3
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.4
 ```
 
 To validate sources and destination safety without writing the package, add
@@ -71,7 +71,7 @@ Coordinators/verifiers follow the agreed
 [verification process](../skills/orchestrate-work/references/verification.md),
 adapting the bundled verification generators into procedures rather than creating
 new skills. Source inspection can fan out; one owner drives each shared live
-instance. The bounded `chief-of-staff` adaptation supports environment readiness
+instance. The bounded `ea` adaptation supports environment readiness
 and recurring-friction improvements within authorized scope. Hooks do not evaluate
 understanding, semantic verification coverage or author confirmation.
 

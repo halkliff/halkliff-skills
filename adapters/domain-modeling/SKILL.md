@@ -20,7 +20,7 @@ Create or edit documents only when the user's request includes documentation
 work, such as an explicitly invoked grill-with-docs session. During an ordinary
 discussion, propose the terminology or decision without silently writing files.
 
-Most repos have a single context:
+Most repos have a single [bounded context](https://martinfowler.com/bliki/BoundedContext.html) in domain-driven design.
 
 ```
 /

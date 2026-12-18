@@ -1,5 +1,23 @@
 # Windows runtime and commands
 
+## Lean proofs
+
+Use Node with the same runner as below. Before a live check, confirm that
+`STATECHART_LEAN_REPLAY` is unset and that Lean v4.34.1 and Lake are available
+from PATH or `LEAN_SYSROOT\bin`. Work on a scratch copy of a trusted Lake package.
+
+```powershell
+$runner = Join-Path $statechartSkillDirectory 'scripts/statechart.ts'
+node $runner $leanFile $theorem --out $freshEvidencePath
+$proofExit = $LASTEXITCODE
+```
+
+Check the report and axiom list. Exit 1 includes proof gaps and trust findings.
+Recorded facts can exercise the rendering pipeline only. See the
+[Lean workflow](../SKILL.md#lean-4-workflow) for verdicts and limitations.
+
+## TLA+ models
+
 Use native PowerShell and Node with TypeScript stripping enabled (Node 22.18 or newer on the 22 line, or Node 23.6 or newer). Use a Java 11+ runtime compatible with TLC and prefer the tested combination of Node 24, Temurin 25, and TLC 1.7.4.
 
 ```powershell

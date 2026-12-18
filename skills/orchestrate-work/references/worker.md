@@ -44,7 +44,7 @@ your parent. Report remaining work, operations and any further need for an
 isolated checkout; retain it until Orchestrator releases it through your parent.
 For research, return complete relevant findings with sources, counterevidence
 and limits. Save a file only for reusable/substantial work or when requested.
-Apply unslop to deliverable prose.
+Apply unslop only if the assignment relays an explicit author request for it.
 
 After Orchestrator confirms correct integration, preserves needed commits and
 evidence elsewhere, and releases your checkout through your parent, clean it up.

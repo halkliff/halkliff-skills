@@ -1,0 +1,5 @@
+interface:
+  display_name: "Benchmark Checklist"
+  short_description: "Audit performance measurements on explicit request"
+policy:
+  allow_implicit_invocation: false

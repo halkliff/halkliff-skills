@@ -15,7 +15,9 @@ The collection preserves the previously reviewed Codex adaptations of `how`,
 `why`, `blast-radius`, `unslop`, and `no-comments`. `pstack-principles` is a
 consolidated entry point with selected principle notes, not the upstream Cursor
 router. It includes `principle-explain-the-number` and its adapted
-`benchmark-checklist` dependency. The explicit `correct` adaptation preserves
+`benchmark-checklist` dependency. Both `unslop` and `benchmark-checklist`
+require explicit user requests. The `no-prose` adaptation also requires an
+explicit request and starts with a read-only proposal. The explicit `correct` adaptation preserves
 the enforcement-first workflow without granting commits or broad instruction
 edits. Cursor-specific agents, model settings, setup commands, and automations
 are not part of this installation.
@@ -31,7 +33,9 @@ The formal verification generators, `statechart` and `reframe` carry the reviewe
 Codex instructions and metadata. Most statechart modules come directly from the
 pinned source. Its runtime lookup and rendering notes are adapted for native
 Windows, including a PowerShell guide. Development tests and their model corpora
-remain in the submodule. Java, TLC and the optional SVG renderer are external tools.
+remain in the submodule. The pinned Lean frontend, extractor, analysis and
+rendering modules ship with the CLI. Java, TLC, Lean, Lake and the optional
+SVG renderer remain external tools.
 
 ## Matt Pocock skills
 
@@ -47,10 +51,11 @@ semantics through explicit file mappings and overlays. Its current submodule pin
 is a separate source snapshot; pulling upstream does not silently replace the
 reviewed adaptations.
 
-The earlier `grill-me` and `grill-with-docs` wrapper adaptations are not included:
-they are not dependencies of `orchestrate-work`. Only the reusable `grilling`
-skill is needed here. Likewise, the package excludes upstream issue-tracker setup
-and publishing workflows.
+The explicit `grill-me` and `grill-with-docs` entry points reuse `grilling`.
+They preserve contextual alternatives, brief answers and deferrals.
+The second also uses `domain-modeling` for scoped glossary work.
+`perfect-docs` adapts Matt’s documentation guidance for audits and
+source-generated references. Issue-tracker setup and publishing are excluded.
 
 The research adaptation lets an assigned worker investigate directly without
 recursive delegation. Bounded findings may be returned in native messages;
@@ -59,19 +64,19 @@ artifacts. The writing-for-agents invocation reference describes Codex's
 `agents/openai.yaml` policy. The latter preserves the required skill description
 and does not treat another client's frontmatter as Codex configuration.
 
-The `grilling` overlay carries the Codex worker brief and direct-lookup fallback.
-The same context boundary applies to the independent design exercise, research
-and chief-of-staff delegations.
+The `grilling` overlay keeps dependencies between questions and links to the
+interface exercise in `codebase-design`. The ADR adaptation preserves earlier
+decisions by default, subject to repository retention rules.
 
 The domain-modeling overlay follows upstream `GLOSSARY.md` naming for new
 projects while preserving existing `CONTEXT.md` glossaries. `handoff` uses
 a requested destination, native skill references and scoped evidence pointers;
 the orchestration completion contract selects its recorded coordination root.
 Both `handoff` and `correct` retain explicit-only Codex invocation policies.
-The `chief-of-staff` source is Matt's `skills/in-progress/chief-of-staff`.
-Its Codex adaptation preserves tactical/strategic coordination while bounding
-environment improvements to the assignment. Existing orchestration routing wins;
-the adaptation grants neither blanket cleanup nor implicit recurring schedules.
+Matt renamed `chief-of-staff` to `skills/in-progress/ea`. The local
+`chief-of-staff` entry point delegates to the adapted `ea` for compatibility.
+It preserves the caller’s authority, routing, goal and hold rules. Neither
+entry point grants permission for cleanup, publication or scheduling.
 
 ## define-goal
 

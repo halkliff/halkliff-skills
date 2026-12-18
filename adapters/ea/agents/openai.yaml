@@ -1,0 +1,5 @@
+interface:
+  display_name: "EA"
+  short_description: "Coordinate delegated work and preserve decision history"
+policy:
+  allow_implicit_invocation: false

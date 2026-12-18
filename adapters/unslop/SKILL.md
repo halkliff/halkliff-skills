@@ -1,11 +1,11 @@
 ---
 name: unslop
-description: Apply to every user-facing reply and prose artifact. Remove AI tells, preserve meaning, use concrete language, and keep a human voice. Must always apply unless the user explicitly requests verbatim text.
+description: Explicit-only prose cleanup. Use only when the user requests unslop.
 ---
 
 # Unslop
 
-Apply this skill to every user-facing reply by default. Do the cleanup while
+Run only on the user's explicit request for unslop, including a delegated request that relays it. Ordinary replies, writing tasks and standing workflow references do not activate it. Respect the requested scope and voice. Explain necessary context from unseen files. Do the cleanup while
 drafting. Do not produce a synthetic paragraph and hope a final pass hides it.
 
 Preserve the user's meaning, requested tone, technical precision, citations,
@@ -26,7 +26,7 @@ and required structure. Do not flatten a deliberate voice into bland prose.
 
 The upstream pattern catalog, with stable rule numbers, is in
 [references/patterns.md](references/patterns.md). Consult it for a detailed
-prose audit. The default application and exceptions in this file take priority
+prose audit. The invocation rules and exceptions in this file take priority
 over its stylistic generalizations.
 
 ## Exceptions

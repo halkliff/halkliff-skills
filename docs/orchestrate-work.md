@@ -148,6 +148,6 @@ Receipt, local acceptance, integration and goal acceptance remain distinct.
 
 Use one absolute coordination directory with a compact current ledger and
 rewritten workstream state. Archive meaningful history outside the default read
-path. Apply pstack-principles throughout and unslop to author-facing prose and
-deliverables. See [work protocol](../skills/orchestrate-work/references/protocol.md) and
+path. Apply pstack-principles throughout. Use `unslop` only when the author
+explicitly requests it for the output. See [work protocol](../skills/orchestrate-work/references/protocol.md) and
 [Git isolation](../skills/orchestrate-work/references/git.md) for the operational rules.

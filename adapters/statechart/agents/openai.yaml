@@ -1,3 +1,3 @@
 interface:
   display_name: "Statechart"
-  short_description: "Check TLA+ models and draw statecharts"
+  short_description: "Chart TLA+ models and audit Lean 4 proofs"

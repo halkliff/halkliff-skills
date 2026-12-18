@@ -1,0 +1,5 @@
+interface:
+  display_name: "Unslop"
+  short_description: "Clean up prose only on explicit request"
+policy:
+  allow_implicit_invocation: false

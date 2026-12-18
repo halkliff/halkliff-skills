@@ -69,12 +69,10 @@ Only load supporting skills when they change the current task: interface design,
 domain terminology, regression risk, investigation or agent-document writing.
 `grilling` requires the author's request.
 
-Use `chief-of-staff` at setup or recurring friction for bounded environment
-improvements: better evidence access, one reusable helper, or a structural guard
-that prevents a demonstrated mistake. Do useful in-scope work; propose scope or
-contract changes to the author. Reuse this workflow's delegation, communication
-and completion rules. Broader cleanup and recurring schedules need their own
-authorization.
+Use `ea` for bounded delegation at setup or when friction recurs. Keep this
+workflow’s authority, goal, holds and acceptance rules.
+Improve evidence access or prevent a repeated error within the assignment.
+Ask the author before changing scope, scheduling work or widening cleanup.
 
 Use [uncertainty](references/uncertainty.md) for bounded discretion, escalation,
 hold acknowledgments, resumption and abandoning an approach.
@@ -93,7 +91,7 @@ passing and no required child work or blocking question outstanding.
 Follow [completion](references/protocol.md#completion) for the single handoff,
 goal completion and optional author-requested `/correct` session.
 
-Apply `unslop` to author-facing prose, deliverables and product documentation.
+Apply `unslop` only when explicitly requested by the author for the given output.
 Routine native messages need concise facts, not a separate prose pass.
 
 Measure messages per accepted requirement, hold ACK share, assignments affected
