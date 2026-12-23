@@ -13,7 +13,7 @@ or later to run the shared core.
 From the repository root, run:
 
 ```powershell
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.3.0
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.3.1
 ```
 
 To validate sources and destination safety without writing the package, add
@@ -56,8 +56,9 @@ dependencies and installed files. It leaves hook trust and active runs alone.
 
 The check runs the installed Codex app server in a temporary project with its
 own session registry and runtime data. A loopback provider supplies scripted
-model replies. Codex must block a worker missing model and effort, allow a valid
-worker, record one start and one stop, then deliver the pinned recovery context
+model replies. Codex must block missing model settings in a policy-free session
+and a stale task name under a selected policy. Each session must start and stop
+one authorized worker. The selected run must deliver the pinned recovery context
 in the first model request after compaction. Codex loads the current profile,
 so other trusted hooks may also run. Only events from the installed orchestration
 package count. The check does not exercise the desktop UI or evaluate a hosted model.
@@ -147,9 +148,10 @@ the policy, dispatch marker, operation request and limits. Existing plan/briefs
 continue to own requirements, the ordered integration backlog, review counters
 and acceptance; the backend stores mechanical selection and invocation facts.
 
-The active dispatch guard consumes the selected policy. A short marker in the
-existing assignment identifies role, grant and revision; actual tool model,
-effort and fork arguments must match. An ordinary follow-up preserves current
+The active dispatch guard checks role, grant and revision against the selected
+policy. Use a native task name such as `ow_2_worker_trial_classify` when the
+host hides message text. The model, effort and fork arguments must match.
+An ordinary follow-up preserves current
 chat settings. For a new coordinator chat, pass the model and effort agreed
 for that workstream to `create_thread(model=..., thinking=...)`. If the plan
 has no workstream exception, use its run-wide **coordinator** choice. A main

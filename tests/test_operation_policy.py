@@ -169,6 +169,33 @@ class OperationPolicyTests(RuntimeFixture):
             with self.subTest(change=change):
                 self.assertIn(cause, place(observed | change, ok=False)["stderr"])
 
+    def test_native_task_name_carries_the_only_route_when_message_is_opaque(self) -> None:
+        active = self.start()
+        args = dict(task_name="ow_1_worker_build_check_files", message="opaque assignment",
+                    fork_turns="none", model="gpt-6-luna", reasoning_effort="xhigh")
+        self.assertEqual(self.hook(self.spawn("enrolled", **args)).stdout, b"")
+        self.activate("other", run_id=active["run_id"])
+        self.assertIn(b"owner", self.hook(self.spawn("other", **args)).stdout)
+        legacy = dict(args, task_name="check", message="ORCHESTRATION role=worker grant=build revision=1")
+        self.assertEqual(self.hook(dict(self.spawn("enrolled", **legacy), tool_name="Agent")).stdout, b"")
+        for change, reason in (
+            (dict(task_name="ow_1_worker_build"), "marker"),
+            (dict(task_name="ow_bad", message=legacy["message"]), "marker"),
+            (dict(task_name="ow_2_worker_build_check"), "revision"),
+            (dict(task_name="ow_1_worker_unknown_check"), "grant"),
+            (dict(task_name="ow_1_coordinator_build_check"), "role"),
+            (dict(message=" "), "assignment"),
+            (dict(message="ORCHESTRATION role=worker grant=review revision=1"), "exactly one"),
+            (dict(prompt="ORCHESTRATION role=worker grant=build revision=1"), "exactly one"),
+            (dict(reasoning_effort="low"), "effort"),
+            (dict(fork_turns="all"), "fork"),
+        ):
+            with self.subTest(change=change):
+                result = self.hook(self.spawn("enrolled", **(args | change)))
+                denial = json.loads(result.stdout)["hookSpecificOutput"]
+                self.assertEqual(denial["permissionDecision"], "deny")
+                self.assertIn(reason, denial["permissionDecisionReason"].lower())
+
     def test_active_hook_checks_selected_revision_grant_and_latest_role(self) -> None:
         active = self.start()
         args = {"model": "gpt-6-luna", "reasoning_effort": "xhigh", "fork_turns": "none",

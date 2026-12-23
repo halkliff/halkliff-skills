@@ -125,6 +125,9 @@ class Responses(BaseHTTPRequestHandler):
             args = dict(message="Return OK without tools.", task_name="check", fork_turns="none")
             if case == "valid":
                 args.update(model="gpt-6-luna", reasoning_effort="xhigh")
+            elif case in ("stale", "selected"):
+                name = "ow_2_worker_test_check" if case == "stale" else "ow_1_worker_test_check"
+                args.update(task_name=name, model="gpt-6.2-sol", reasoning_effort="low")
             item = dict(type="function_call", namespace="collaboration", name="spawn_agent",
                         call_id=case, id=f"fc_{case}", arguments=json.dumps(args))
             initial = dict(item, arguments="")
@@ -256,21 +259,24 @@ def app_server(model, cwd, env):
                 require(status == 0, f"Codex exited with status {status}")
 
 
-def exercise(host, model, sid, run, cli):
-    model.pending = "invalid"
+def exercise(host, model, sid, cli, selected):
+    invalid, valid = ("stale", "selected") if selected else ("invalid", "valid")
+    expected = "stale policy revision" if selected else "model and reasoning_effort"
+    name = "ow_1_worker_test_check" if selected else "check"
+    model.pending = invalid
     host.turn(sid)
     host.check_events(("preToolUse", "blocked"))
-    denial = model.results.get("invalid", "")
-    require("Tool call blocked by PreToolUse hook" in denial and "model and reasoning_effort" in denial,
-            "Codex did not return the model/effort denial to the caller")
+    denial = model.results.get(invalid, "")
+    require("Tool call blocked by PreToolUse hook" in denial and expected in denial,
+            f"Codex did not return the expected denial for {invalid}")
     state = cli("status")
     require(state["observed_events"] == {"PreToolUse": 1} and state["guard_denials"] == 1,
             "The invalid dispatch did not produce exactly one denial and no worker")
-    print("PASS  Missing model and effort blocked before worker startup.")
+    print(f"PASS  Blocked before worker startup ({expected}).")
 
-    model.pending = "valid"
+    model.pending = valid
     host.turn(sid)
-    require(json.loads(model.results.get("valid", "{}")).get("task_name") == "/root/check",
+    require(json.loads(model.results.get(valid, "{}")).get("task_name") == f"/root/{name}",
             "Codex did not return the requested worker")
     if not any(e["eventName"] == "subagentStop" for e in host.events):
         host.wait(lambda _: any(e["eventName"] == "subagentStop" for e in host.events), "worker stop")
@@ -279,8 +285,10 @@ def exercise(host, model, sid, run, cli):
     require(state["observed_events"] == {"PreToolUse": 2, "SubagentStart": 1, "SubagentStop": 1}
             and state["guard_denials"] == 1 and not state["observation_incomplete"],
             "Expected two dispatch checks, one denial, one worker start and one stop")
-    print("PASS  Valid dispatch allowed. Worker started and stopped once.")
+    print(f"PASS  Dispatch {name} allowed. Worker started and stopped once.")
 
+
+def check_recovery(host, model, sid, run, cli):
     host.turn(sid, compact=True)
     model.recovery = f"run={run['run_id']}; coord={run['coord']}; CLI={run['cli']}; core={run['core']}"
     host.turn(sid)
@@ -297,6 +305,7 @@ def verify(folder, expected, fingerprint, env):
     cwd, coord = folder / "project", folder / "coord"
     cwd.mkdir()
     coord.mkdir()
+    subprocess.run(["git", "init", "--quiet"], cwd=cwd, env=env, check=True, timeout=15)
     with local_model() as model, app_server(model, cwd, env) as host:
         listing = host.rpc("hooks/list", cwds=[str(cwd)])["data"][0]
         package = installed_root(listing, expected)
@@ -314,14 +323,25 @@ def verify(folder, expected, fingerprint, env):
             return command(sys.executable, "-B", str(package / "scripts/orchestration.py"), action,
                            "--session", sid, *args, cwd=cwd, env=env)
 
-        run = cli("activate", "--author-repo", str(cwd), "--coord-root", str(coord),
-                  "--plugin-data", str(folder / "data"))
-        try:
-            require(run["session_id"] == sid and run["package_fingerprint"] == fingerprint,
-                    "Activated a different session or package")
-            exercise(host, model, sid, dict(run, coord=str(coord)), cli)
-        finally:
-            require(cli("deactivate")["deactivated"] == 1, "Could not deactivate the check session")
+        policy = folder / "policy.json"
+        policy.write_text(json.dumps({
+            "schema_version": 1, "revision": 1, "resources": {}, "adapters": {},
+            "roles": {"worker": {"model": "gpt-6.2-sol", "effort": "low"}},
+            "grants": {"test": {"owner": sid, "roles": ["worker"], "adapters": [],
+                                "resources": [], "workspace": str(cwd), "basis_ref": "local hook check"}},
+        }), encoding="utf-8")
+        for mode in ("legacy", "selected"):
+            options = ["--policy", str(policy)] if mode == "selected" else []
+            run = cli("activate", "--author-repo", str(cwd), "--coord-root", str(coord),
+                      "--plugin-data", str(folder / mode), *options)
+            try:
+                require(run["session_id"] == sid and run["package_fingerprint"] == fingerprint,
+                        "Activated a different session or package")
+                exercise(host, model, sid, cli, mode == "selected")
+                if mode == "selected":
+                    check_recovery(host, model, sid, dict(run, coord=str(coord)), cli)
+            finally:
+                require(cli("deactivate")["deactivated"] == 1, "Could not deactivate the check session")
 
 
 def main():
@@ -333,7 +353,8 @@ def main():
     with tempfile.TemporaryDirectory(prefix="hooks-") as tmp:
         folder = Path(tmp)
         env = dict(os.environ, ORCHESTRATE_WORK_LOCATOR=str(folder / "locator.json"))
-        for key in ("CODEX_THREAD_ID", "PLUGIN_ROOT", "PLUGIN_DATA"):
+        for key in ("CODEX_THREAD_ID", "PLUGIN_ROOT", "PLUGIN_DATA", "GIT_DIR", "GIT_WORK_TREE",
+                    "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY"):
             env.pop(key, None)
         version, fingerprint, expected = release(root)
         print(f"Checking {NAME} {version} ({fingerprint})", flush=True)

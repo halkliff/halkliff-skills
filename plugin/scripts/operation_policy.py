@@ -330,6 +330,18 @@ def dispatch_check(rt: Any, event: dict[str, Any], session: str, run: dict[str, 
     if not isinstance(args, dict):
         _error(rt, "spawn input is missing")
     markers: list[tuple[str, str, int]] = []
+    task = args.get("task_name")
+    if isinstance(task, str) and task.startswith("ow_"):
+        match = re.fullmatch(
+            r"ow_([1-9][0-9]{0,8})_([a-z][a-z0-9]{0,31})_([a-z][a-z0-9]{0,31})_([a-z][a-z0-9_]{0,63})",
+            task,
+        )
+        message = args.get("message")
+        if (not match or event["tool_name"] != "spawn_agent"
+                or not isinstance(message, str) or not message.strip()):
+            _error(rt, "invalid task name dispatch marker or missing assignment")
+        revision, role, grant, _ = match.groups()
+        markers.append((role, grant, int(revision)))
     for field in ("message", "prompt"):
         value = args.get(field)
         if value is None:

@@ -50,7 +50,19 @@ automatic transfer or retirement route.
 
 ## Dispatch and recovery
 
-Put one marker in the existing assignment message; create no message artifact:
+For native `spawn_agent` calls put the route in `task_name` and the assignment
+in `message`. Desktop hooks can receive opaque message text. For example,
+`ow_2_worker_trial_classify` selects revision 2, role `worker`, grant `trial`
+and task label `classify`. Use `ow_<revision>_<role>_<grant>_<label>`.
+Choose short role and grant IDs starting with a lowercase letter followed by
+lowercase letters or digits (32 characters total at most). The label allows
+underscores too and up to 64 characters. Use the exact selected IDs. Never
+shorten one or change its case to fit. Hold dispatch if the route cannot be
+expressed. The name identifies the route. The coordinator checks the brief.
+
+On hosts that expose readable assignments, the original alternative is a
+single line in `message` or `prompt` with a task name outside the reserved
+`ow_` prefix. Use only one marker per call.
 
 ```text
 ORCHESTRATION role=worker grant=<grant-id> revision=<selected-revision>

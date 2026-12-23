@@ -68,13 +68,13 @@ installation needs fresh calibration before regular reliance on its Ready verdic
 Build the review package with:
 
 ```sh
-python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkliff-review-0.3.0
+python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkliff-review-0.3.1
 ```
 
 Build the local plugin with its selected dependency resources:
 
 ```sh
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.3.0
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.3.1
 ```
 
 The orchestration plugin exposes `$orchestrate-work-plugin`, `$design-work`
