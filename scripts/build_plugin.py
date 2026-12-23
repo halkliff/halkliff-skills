@@ -24,6 +24,10 @@ PLUGIN_PAYLOAD = (
     "plugin/hooks/bootstrap.py",
     "plugin/scripts/orchestration.py",
     "plugin/scripts/operation_policy.py",
+    "plugin/skills/design-work/SKILL.md",
+    "plugin/skills/design-work/agents/openai.yaml",
+    "plugin/skills/configure-orchestration/SKILL.md",
+    "plugin/skills/configure-orchestration/agents/openai.yaml",
     "plugin/skills/orchestrate-work-plugin/SKILL.md",
     "plugin/skills/orchestrate-work-plugin/agents/openai.yaml",
 )
@@ -38,7 +42,10 @@ class PluginProfile:
 
 
 PLUGIN_PROFILES = {
-    "orchestration": PluginProfile("plugin", tuple(path.removeprefix("plugin/") for path in PLUGIN_PAYLOAD)),
+    "orchestration": PluginProfile(
+        "plugin", tuple(path.removeprefix("plugin/") for path in PLUGIN_PAYLOAD),
+        ("orchestrate-work", "design-work", "configure-orchestration"),
+    ),
     "review": PluginProfile("review-plugin", (
         "plugin.json",
         "skills/review-work-plugin/SKILL.md",
@@ -180,7 +187,9 @@ def _pinned_blob(checkout: Path, upstream: install.Upstream, relative: PurePosix
         binary=True,
     )
     records: list[tuple[str, str, str, str]] = []
-    for record in bytes(tree_output).split(b"\0"):
+    if not isinstance(tree_output, bytes):
+        raise BuildError("expected binary Git tree")
+    for record in tree_output.split(b"\0"):
         if not record:
             continue
         header, separator, raw_path = record.partition(b"\t")
@@ -199,7 +208,9 @@ def _pinned_blob(checkout: Path, upstream: install.Upstream, relative: PurePosix
     if mode not in {"100644", "100755"} or object_type != "blob":
         raise BuildError(f"pinned source is not a regular file (mode {mode}): {upstream.id}:{path}")
     raw = _git(checkout, "cat-file", "blob", f"{upstream.commit}:{path}", binary=True)
-    return bytes(raw)
+    if not isinstance(raw, bytes):
+        raise BuildError("expected binary Git blob")
+    return raw
 
 
 def _source_bytes(
@@ -306,8 +317,8 @@ def _load_payload(repo: Path, plugin: str = "orchestration") -> tuple[dict[str, 
         if not _plugin_manifests_match(local_plugin_files[portable_source], overlay):
             raise BuildError(f"{overlay_source} is not synchronized with {portable_source}")
         local_plugin_files[overlay_source] = overlay
-    for source, contents in local_plugin_files.items():
-        target = source.removeprefix(f"{profile.source}/")
+    for filename, contents in local_plugin_files.items():
+        target = filename.removeprefix(f"{profile.source}/")
         if target == "hooks/hooks.json":
             _validate_hook_root(contents)
         _add_payload(payload, target, contents)

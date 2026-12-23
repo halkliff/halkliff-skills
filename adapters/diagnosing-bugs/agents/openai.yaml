@@ -1,0 +1,7 @@
+interface:
+  display_name: "Diagnose a failure"
+  short_description: "Compare provisional causes within an agreed limit"
+  default_prompt: "Use $diagnosing-bugs for this incident. Preserve failed controls and distinguish provisional causes from verified results."
+
+policy:
+  allow_implicit_invocation: false

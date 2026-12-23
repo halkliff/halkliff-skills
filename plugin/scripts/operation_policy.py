@@ -14,7 +14,7 @@ import subprocess
 import uuid
 from contextlib import ExitStack
 from pathlib import Path
-from typing import Any
+from typing import Any, NoReturn
 
 
 _ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
@@ -22,6 +22,7 @@ _HEX = re.compile(r"^[0-9a-f]{64}$")
 _HEAD = re.compile(r"^(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{64})$")
 _EFFORTS = {"low", "medium", "high", "xhigh", "max", "ultra"}
 _MODELS = {
+    "gpt-6.3-astra": _EFFORTS,
     "gpt-6.2-astra": _EFFORTS,
     "gpt-6.2-sol": _EFFORTS,
     "gpt-6.1-sol": _EFFORTS,
@@ -50,7 +51,7 @@ class ObservationFailure(Exception):
     """An authorized filesystem or Git observation could not be completed."""
 
 
-def _error(rt: Any, message: str) -> None:
+def _error(rt: Any, message: str) -> NoReturn:
     raise rt.RuntimeErrorMessage(message)
 
 
@@ -155,6 +156,15 @@ def _canonical_path(rt: Any, raw: Any, label: str, directory: bool, verify: bool
     return Path(os.path.abspath(raw))
 
 
+def _project_roots(rt, values, verify=True):
+    if not isinstance(values, list) or not values or len(values) > _MAX_ITEMS:
+        _error(rt, "expected project roots")
+    paths = [_canonical_path(rt, value, "project root", True, verify) for value in values]
+    if len(set(paths)) != len(paths):
+        _error(rt, "duplicate project root")
+    return sorted(paths)
+
+
 def _validate_policy(rt: Any, raw: Any, verify_targets: bool = True) -> dict[str, Any]:
     policy = _object(rt, raw, "policy", {
         "schema_version", "revision", "author_constraints", "root_controls", "roles",
@@ -166,7 +176,7 @@ def _validate_policy(rt: Any, raw: Any, verify_targets: bool = True) -> dict[str
         _error(rt, "policy revision must be a positive integer")
 
     author = policy.get("author_constraints", {})
-    author = _object(rt, author, "author_constraints", {"resource_floor"})
+    author = _object(rt, author, "author_constraints", {"resource_floor", "project"})
     controls = policy.get("root_controls", {})
     controls = _object(rt, controls, "root_controls", {"resource_headroom"})
     normalized: dict[str, Any] = {
@@ -177,6 +187,13 @@ def _validate_policy(rt: Any, raw: Any, verify_targets: bool = True) -> dict[str
         "root_controls": ({"resource_headroom": _validate_resource_value(rt, controls["resource_headroom"], "root_controls.resource_headroom")}
                            if "resource_headroom" in controls else {}),
     }
+    if "project" in author:
+        keys = {"id", "roots"}
+        project = _object(rt, author["project"], "author_constraints.project", keys, keys)
+        normalized["author_constraints"]["project"] = {
+            "id": _identifier(rt, project["id"], "project id"),
+            "roots": [str(path) for path in _project_roots(rt, project["roots"], verify_targets)],
+        }
     roles = dict(_DEFAULT_ROLES)
     supplied_roles = policy.get("roles", {})
     if not isinstance(supplied_roles, dict) or len(supplied_roles) > _MAX_ITEMS:
@@ -327,7 +344,14 @@ def dispatch_check(rt: Any, event: dict[str, Any], session: str, run: dict[str, 
                 markers.append((match.group(1), match.group(2), int(match.group(3))))
     if len(markers) != 1:
         _error(rt, "spawn must contain exactly one bounded ORCHESTRATION dispatch marker")
-    role, grant_id, revision = markers[0]
+    route = _dispatch_route(rt, run, policy, session, *markers[0])
+    if args.get("model") != route["model"] or args.get("reasoning_effort") != route["effort"]:
+        _error(rt, "spawn model and reasoning effort do not match the selected role")
+    if args.get("fork_turns") != "none":
+        _error(rt, "spawn must set fork_turns to 'none'")
+
+
+def _dispatch_route(rt, run, policy, session, role, grant_id, revision):
     pointer = run["policy"]
     if revision != pointer["revision"]:
         _error(rt, "dispatch marker uses a stale policy revision")
@@ -348,10 +372,66 @@ def dispatch_check(rt: Any, event: dict[str, Any], session: str, run: dict[str, 
     if not _is_int(count, 0):
         _error(rt, "dispatch grant has an invalid invocation count")
     route = policy["roles"].get(role)
-    if not route or args.get("model") != route["model"] or args.get("reasoning_effort") != route["effort"]:
-        _error(rt, "spawn model and reasoning effort do not match the selected role")
-    if args.get("fork_turns") != "none":
-        _error(rt, "spawn must set fork_turns to 'none'")
+    if not route:
+        _error(rt, "unselected role")
+    return route
+
+
+def placement(rt, session, run, request):
+    """Compare desktop inventory and the child's separate initial placement report."""
+    keys = {"grant", "role", "revision", "project_id", "project", "roots", "head"}
+    _object(rt, request, "placement", keys | {"thread_id", "thread", "report"}, keys)
+    policy = selected_policy(rt, run)
+    grant = _identifier(rt, request["grant"], "grant")
+    role = _identifier(rt, request["role"], "role")
+    if not _is_int(request["revision"]):
+        _error(rt, "positive policy revision required")
+    route = _dispatch_route(rt, run, policy, session, role, grant, request["revision"])
+    project_id = _identifier(rt, request["project_id"], "project id")
+    binding = policy["author_constraints"].get("project")
+    if not binding or binding["id"] != project_id:
+        _error(rt, "project does not match selected policy")
+    if role != "coordinator":
+        _error(rt, "project placement is reserved for coordinators, use a subagent for execution roles")
+    project = request["project"]
+    if (not isinstance(project, dict) or project.get("projectId") != project_id
+            or project.get("hostId") != "local" or project.get("projectKind") != "local"):
+        _error(rt, "local project binding mismatch")
+
+    expected = _project_roots(rt, binding["roots"])
+    if not (_project_roots(rt, request["roots"]) == _project_roots(rt, project.get("rootPaths")) == expected):
+        _error(rt, "project roots changed")
+    checkout = _path_text(rt, policy["grants"][grant]["workspace"], "workspace", True)
+    if not any(checkout.is_relative_to(root) for root in expected):
+        _error(rt, "workspace outside project")
+    rt._git_root(checkout)
+    head = _full_head(rt, request["head"], "head")
+    if rt._git(checkout, "rev-parse", "HEAD") != head:
+        _error(rt, "workspace moved")
+    target = {"type": "project", "projectId": project_id, "environment": {"type": "local"}}
+    if request.keys() == keys:
+        return {"target": target, "model": route["model"], "thinking": route["effort"]}
+
+    subject = _identifier(rt, request.get("thread_id"), "thread id")
+    thread = request.get("thread")
+    report = request.get("report")
+    if (subject == session or not isinstance(thread, dict) or not isinstance(report, dict)
+            or thread.get("id") != subject or report.get("thread") != subject
+            or thread.get("hostId") != "local" or thread.get("projectId") != project_id):
+        _error(rt, "missing or mismatched thread binding")
+    if thread.get("model") != route["model"] or thread.get("reasoningEffort") != route["effort"]:
+        _error(rt, "unverified model or effort")
+    for path in (thread.get("cwd"), report.get("cwd"), report.get("checkout")):
+        if _path_text(rt, path, "initial checkout", True) != checkout:
+            _error(rt, "initial checkout mismatch")
+    coord = _path_text(rt, report.get("coord"), "coordination root", True)
+    if coord != Path(run["coord_root"]) or report.get("head") != head:
+        _error(rt, "contract root or candidate mismatch")
+    return {"host": "local", "subject": subject, "project": project_id,
+            "roots": [str(path) for path in expected], "cwd": str(checkout),
+            "checkout": str(checkout), "coord": str(coord), "head": head,
+            "model": thread["model"], "effort": thread["reasoningEffort"],
+            "source": _text(rt, report.get("source"), "observation reference")}
 
 
 def _inside(path: Path, parent: Path) -> bool:

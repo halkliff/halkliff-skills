@@ -77,7 +77,7 @@ footer { color:var(--muted); font-size:.85rem; }
 <nav aria-label="Report sections"><a href="#requirements">Requirements</a><a href="#quality">Quality</a><a href="#findings">Findings</a><a href="#checks">Checks</a><a href="#verification">Verification</a><a href="#limits">Limits and decisions</a></nav>
 </header>
 <main id="main">
-<div class="summary"><div class="verdict {{VERDICT_CLASS}}"><p class="eyebrow">Recorded verdict</p><strong>{{VERDICT}}</strong><p class="note">Ready: recorded gates pass. Changes required: revision is requested. Incomplete: evidence or review remains unfinished. The reviewer chooses the verdict.</p></div><div class="overall"><p class="eyebrow">Overall quality</p><p class="score">{{OVERALL}}</p><p>Required threshold: {{THRESHOLD}}</p></div></div>
+<div class="summary"><div class="verdict {{VERDICT_CLASS}}"><p class="eyebrow">Recorded verdict</p><strong>{{VERDICT}}</strong><p class="note">Ready means the recorded gates pass. Changes required identifies a demonstrated shortfall. Incomplete means the evidence or review remains unfinished. Only the controller can publish a decision.</p></div><div class="overall"><p class="eyebrow">Overall quality</p><p class="score">{{OVERALL}}</p><p>Required threshold: {{THRESHOLD}}</p></div></div>
 <p class="note">This report checks consistency within the supplied records. It does not prove evidence, completeness, ownership, or score calibration. Complete HTTP(S) and local file:/// references in evidence and source fields become validated navigation links. Other pointers remain copyable text. Links load only when followed.</p>
 <section class="calibration" aria-labelledby="calibration-heading"><h2 id="calibration-heading">Recorded calibration: {{CALIBRATION_STATUS}}</h2>{{CALIBRATION_LIMIT}}<p class="note">Calibration is a recorded assessment separate from the work verdict. The validator checks its structure and required evidence pointers; it does not validate the assessment.</p>{{CALIBRATION_EVIDENCE}}</section>
 <section aria-labelledby="changes-heading"><h2 id="changes-heading">Introduced changes</h2>{{CHANGE_SUMMARY}}</section>
@@ -89,7 +89,7 @@ footer { color:var(--muted); font-size:.85rem; }
 <section id="verification"><h2>Verification evidence</h2>{{VERIFICATION}}<h3>Environment</h3>{{ENVIRONMENT}}<h3>Unresolved material objections</h3>{{OBJECTIONS}}</section>
 <section id="limits"><h2>Limitations and decisions</h2><h3>Limitations</h3>{{LIMITATIONS}}<h3>Decisions</h3>{{DECISIONS}}</section>
 </main>
-<footer>Offline report · schema version 1 · no remote resources. The command validates the supplied Git checkout and output containment; the caller must establish that the checkout is theirs to modify.</footer>
+<footer>Offline report · schema version 2 · no remote resources. Verify the published copy against the review controller’s handoff before relying on it.</footer>
 </div>
 <script>
 "use strict";

@@ -72,7 +72,9 @@ the trivial-lookup exception still applies.
 Treat explicit invocation as a request for substantial parallel orchestration.
 Orchestrator chooses coordinator placement and useful concurrency from independent
 workstreams, dependencies and verified runtime capacity. Use separate coordinator
-task chats for substantial autonomous workstreams, with worker subagents. For
+task chats for substantial autonomous workstreams. Only coordinators use
+project placement. Run workers, verifiers and reviewers as subagents. Bring
+assessors in on demand and retire them as soon as their duties end. For
 light or tightly coupled work, use subagents alone. Queue
 work that exceeds capacity. Record the choice in the existing plan; no placement
 confirmation is required. An explicit author override takes precedence.
@@ -89,29 +91,27 @@ requests or stored instructions alone do not authorize user-owned chats. Resolve
 an unavailable or host-disallowed route before dispatch; the workflow cannot
 override that boundary.
 
-When work merits a separate coordinator chat, use the applicable chat or
-workstream coordinator override. Otherwise use the agreed run coordinator pair,
-including an approved coordinator default. A pair that matches the main chat or
-host default still requires a separate coordinator selection. Use
-`create_thread` with both `model` and `thinking` set to the resolved pair. Route
-through creation, since `fork_thread` exposes neither setting. Hold affected work
-if the route is unsettled, unsupported or mismatched. List projects first for a
-project target. Use coordinator subagents when Orchestrator selects that placement
-or the author overrides it. Workers and leaf reviewers/verifiers remain subagents.
+Every managed chat needs the approved project. Compare `list_projects` with
+the agreed host, project ID, kind and exact roots. Resolve ambiguity with
+the author. Use `create_thread` with that project target and both `model` and
+`thinking` set to the selected pair. A projectless chat, fork, changed working
+directory or matching label cannot establish this binding.
 
-The task schema has no arbitrary checkout-path field. For isolated clones, a
-projectless task can run commands with the clone's absolute `workdir`; verify
-`git rev-parse --show-toplevel` and a bounded write/read in its owned workspace
-before dispatching implementation. Respect filesystem permissions; a prompt does
-not rebind the UI checkout or grant access. If this fails, resolve access with
-the host/author instead of editing the author's checkout.
+Start with a read-only placement turn. Verify the returned ID, membership,
+actual model and effort through host readback. Compare the child's initial cwd,
+Git root, HEAD and absolute contract directory independently. Check again on
+reuse, recovery, changed configuration and replacement, including late and
+nested chats. Hold the affected assignment on any gap. The plugin can compare
+the [placement records](workflow.md) for a local checkout.
 
-Tested 2026-09-27: a projectless GPT-6 Sol High task successfully read/wrote a separate
-local clone outside its default task directory through explicit `workdir`.
-Its profile was unrestricted, approval policy never. This verifies that route
-on this host, not sandboxed profiles or automatic clone registration. The probe
-created one untracked file and changed no branch/commit. Each deployment needs
-its own access check; repository-wide clones follow [git.md](git.md).
+Assign every helper a specific run, revision, role, owner, permitted inputs and
+exact output directory or read-only scope. Treat subagents without sidebar IDs
+separately. Check that tool and subprocess effects can be confined before
+allowing writes. Where enforcement is unavailable, restrict the assignment to
+demonstrably safe native findings or hold it. An instruction alone cannot
+confine a process. Keep evidence and scratch in the assigned contract directory.
+Quarantine claims affected by unexpected writes and reconcile ownership before
+cleanup. See [Git ownership](git.md) for isolated source work.
 
 Store returned task IDs and hosts in the [task-chat roster](protocol.md#task-chat-roster).
 A queued `clientThreadId` stays pending until the host returns the real `threadId`.

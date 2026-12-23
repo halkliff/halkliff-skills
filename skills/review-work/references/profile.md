@@ -73,11 +73,22 @@ non-functional requirement needs them. Every requirement still needs a separate
 evidenced disposition. A high score cannot conceal an unmet requirement or missing
 check, and an overall average cannot hide a failed critical dimension.
 
-Use the scale consistently: 0 means fundamentally absent or unusable; 5 means
-substantial demonstrated deficiencies; 9 means the accepted criterion is met with
-only optional refinements; 10 needs unusually strong evidence and a clear reason
-above 9. Intermediate scores require comparable criterion-linked explanations.
-Scores express assessment, not measured correctness or calibrated probabilities.
+By default, 0–7 means poor work with multiple issues requiring rework.
+8 means good work with gaps in quality or path coverage. 9 means the same
+with greater confidence grounded in the evidence. Reserve 10 for excellent
+work with all in-scope paths exercised and a formal guarantee of the agreed
+behavior. Cite the proof, scope and assumptions. Apply the approved project
+scale when one exists. Report missing evidence as unverified.
+
+Confirm the scale and floor together during setup. If the floor would admit
+work classified as poor, explain the consequence and obtain a revised floor
+or a complete custom scale in the verification plan. Keep integer scores
+from 0 to 10. Every role gets the same definitions and proof obligations.
+Report actionable refinements even at a passing score. Under orchestration,
+the coordinator pursues those findings while authority and all necessary
+allowances remain. Preserve the earlier pass until every new score matches
+or improves its counterpart and all checks pass. Judge the new evidence
+independently, including regressions. Standalone review grants no rework.
 
 A below-threshold score needs a demonstrated shortfall against an agreed critical
 criterion. Optional polish alone remains advisory and cannot justify a blocking

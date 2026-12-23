@@ -7,14 +7,30 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "plugin"
 
 
-class RuntimeFixture:
+def allocated_bytes(path: Path) -> int:
+    if path.stat().st_nlink != 1:
+        raise ValueError("shared measurement")
+    if os.name == "nt":
+        import ctypes
+        size = ctypes.WinDLL("kernel32", use_last_error=True).GetCompressedFileSizeW
+        size.restype = ctypes.c_uint32
+        value = size(str(path), None)
+        if value == 0xffffffff:
+            raise OSError(ctypes.get_last_error(), "allocation measurement")
+        return value
+    return int(getattr(path.stat(), "st_blocks")) * 512
+
+
+class RuntimeFixture(unittest.TestCase):
     def setUp(self) -> None:
         self.temp = tempfile.TemporaryDirectory(prefix="orchestration-runtime-")
         self.root = Path(self.temp.name)
@@ -96,9 +112,10 @@ class RuntimeFixture:
                  "commit", "--quiet", "-m", "base")
         return self.git(path, "rev-parse", "HEAD")
 
-    def register_workspace(self, session: str, path: Path, base_commit: str, *, kind: str = "worker") -> dict:
+    def register_workspace(self, session: str, path: Path, base_commit: str, *, kind: str = "worker", target: str | None = None) -> dict:
         return self.cli("workspace-register", "--session", session, "--path", str(path),
                         "--kind", kind, "--base-commit", base_commit,
+                        *(["--target", target] if target else []),
                         "--plugin-data", str(self.data))
 
     def activate(self, session: str = "enrolled", **kwargs: str) -> dict:
@@ -116,7 +133,7 @@ class RuntimeFixture:
         result = subprocess.run(
             [sys.executable, str(self.package / "hooks/bootstrap.py")],
             input=json.dumps(event).encode("utf-8"), env=env,
-            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=False, timeout=15,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8", "replace"))
         return result
@@ -126,7 +143,170 @@ class RuntimeFixture:
         return {"hook_event_name": "PreToolUse", "session_id": session,
                 "tool_name": "spawn_agent", "tool_use_id": "spawn-1", "tool_input": args}
 
-class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
+class PluginRuntimeTests(RuntimeFixture):
+    def test_release_respects_incoming_users_dirty_files_and_squash_custody(self) -> None:
+        base = self.init_repository(self.author)
+        self.activate()
+        self.git(self.author, "update-ref", "refs/keep/base", base)
+        evidence = self.root / "evidence"
+        evidence.write_bytes(b"preserved original receipt")
+        refs = []
+        for kind in ("borrowed", "dirty", "eligible"):
+            owned = tempfile.TemporaryDirectory(dir=self.root, prefix=kind)
+            self.addCleanup(owned.cleanup)
+            workspace = Path(owned.name)
+            self.assertEqual(workspace.resolve().parent, self.root.resolve())
+            self.git(self.root, "clone", "-q", "--no-hardlinks", str(self.author), str(workspace))
+            self.register_workspace("enrolled", workspace, base, target="refs/heads/coordinator")
+            addition = workspace / (kind + ".bin")
+            addition.write_bytes(os.urandom(262144))
+            self.git(workspace, "add", addition.name)
+            self.git(workspace, "-c", "user.name=Fixture", "-c", "user.email=test@example.invalid",
+                     "commit", "-qm", "independent contribution")
+            source = self.git(workspace, "rev-parse", "HEAD")
+            src_ref, result_ref = "refs/keep/" + kind, "refs/keep/squash-" + kind
+            self.git(self.author, "fetch", "-q", str(workspace), "HEAD:" + src_ref)
+            tree = self.git(self.author, "rev-parse", source + "^{tree}")
+            landed = self.git(self.author, "commit-tree", tree, "-p", base, "-m", "squash")
+            self.git(self.author, "update-ref", result_ref, landed)
+            self.assertNotEqual(source, landed)
+            refs.append((src_ref, source, result_ref, landed))
+            proof = self.root / (kind + "-integration.json")
+            proof.write_text(json.dumps({"from": source, "to": landed}), encoding="utf-8")
+            custody: dict = {"inventory": "all isolated test repositories", "consumers": [], "users": [],
+                             "authority": "test approval/" + kind,
+                             "sha256": {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+                                        for p in (evidence, proof)}}
+            data = {"integration_result": str(proof), "evidence": [str(evidence)], "custody": custody,
+                    "retained_repo": str(self.author), "base_ref": "refs/keep/base", "result_ref": src_ref,
+                    "landing_ref": result_ref, "landing_commit": landed, "result_commit": source,
+                    "method": "squash", "operations_clear": True, "reports_resolved": True,
+                    "delivery_resolved": True}
+            release = self.root / (kind + "-release.json")
+            args = ["--session", "enrolled", "--path", str(workspace), "--plugin-data", str(self.data)]
+
+            def check() -> dict:
+                release.write_text(json.dumps(data), encoding="utf-8")
+                self.cli("workspace-release", *args, "--attestation", str(release))
+                return self.cli("workspace-preflight", *args)
+
+            def held(reason: str) -> None:
+                result = check()
+                self.assertFalse(result["ready"])
+                self.assertIn(reason, " ".join(result["reasons"]))
+                self.assertTrue(workspace.exists())
+
+            if kind == "borrowed":
+                consumer = self.root / "consumer"
+                self.git(self.root, "clone", "-q", "--shared", str(workspace), str(consumer))
+                self.register_workspace("enrolled", consumer, base, target="refs/heads/coordinator")
+                self.assertFalse(self.git(workspace, "status", "--porcelain", "--ignored"))
+                self.assertTrue((consumer / ".git/objects/info/alternates").exists())
+                held("incoming alternate")
+                self.assertEqual(self.git(consumer, "cat-file", "-t", source), "commit")
+            elif kind == "dirty":
+                (workspace / "tracked.txt").write_bytes(b"unique")
+                (workspace / ".git/info/exclude").write_bytes(b"ignored.bin\n")
+                (workspace / "ignored.bin").write_bytes(b"irrecoverable")
+                held("ignored changes")
+                self.assertEqual((workspace / "tracked.txt").read_bytes(), b"unique")
+                self.assertEqual((workspace / "ignored.bin").read_bytes(), b"irrecoverable")
+            else:
+                custody["users"] = ["job/1"]
+                held("unresolved workspace users")
+                custody["users"] = []
+                data["landing_commit"] = source
+                held("unverified squash mapping")
+                data["landing_commit"] = landed
+                evidence.write_bytes(b"replacement")
+                held("unverified custody record digest")
+                evidence.write_bytes(b"preserved original receipt")
+                with self.subTest(reason="no archive after local sign-off"):
+                    target = "refs/heads/coordinator"
+                    branch = "refs/heads/child"
+                    self.git(self.author,"update-ref",target,base)
+                    self.git(self.author,"update-ref",branch,source)
+                    data["delivery"] = {"mode":"child-pr","published":source,
+                                        "verified":source,"reviewed":source,"branch":branch,
+                                        "target":target,"base":base,"verified_base":base,"reviewed_base":base}
+                    data.pop("evidence")
+                    data.pop("integration_result")
+                    self.assertTrue(check()["ready"])
+                    other = "refs/heads/unrelated"
+                    self.git(self.author, "update-ref", other, base)
+                    data["delivery"]["target"] = other
+                    held("designated live integration target")
+                    data["delivery"]["target"] = target
+                    data["delivery"]["published"]=base
+                    held("published")
+                    data["delivery"] = {"mode":"integrated","landed":landed,"target":target}
+                    held("live integration tip")
+                    self.git(self.author,"update-ref",target,landed,base)
+                    self.assertTrue(check()["ready"])
+                    data["delivery"]["landed"]=base
+                    held("landed")
+                    data.pop("delivery")
+                    data.update(evidence=[str(evidence)], integration_result=str(proof))
+                    held("registered target requires current delivery")
+                    data["delivery"] = {"mode":"integrated","landed":landed,"target":target}
+                custody["authority"] = None
+                held("missing custody authority")
+                self.assertTrue(workspace.is_dir())
+                custody["authority"] = "fresh authorization for eligible fixture only"
+                def objects() -> set[str]:
+                    return set(self.git(self.author,"cat-file","--batch-all-objects","--batch-check=%(objectname)").splitlines())
+
+                # A sibling base and this source have a merged tree absent from the retained object store.
+                with self.subTest(reason="no retained writes"):
+                    original_ref = data["base_ref"]
+                    data["base_ref"] = refs[0][0]
+                    before=objects()
+                    held("squash mapping")
+                    self.assertEqual(objects(),before,"preflight wrote a merged tree")
+                data["base_ref"]=original_ref
+                self.git(workspace,"config","user.name","Test")
+                self.git(workspace,"config","user.email","test@example.invalid")
+                (workspace/"private.txt").write_text("other branch\n",encoding="utf-8")
+                self.git(workspace,"add","private.txt")
+                tree2=self.git(workspace,"write-tree")
+                extra=self.git(workspace,"commit-tree",tree2,"-p",source,"-m","keep")
+                self.git(workspace,"update-ref","refs/heads/private",extra)
+                self.git(workspace,"restore","--staged","private.txt")
+                (workspace/"private.txt").unlink()
+                self.assertEqual(self.git(workspace,"status","--porcelain"),"")
+                self.assertNotIn(extra,objects())
+                with self.subTest(reason="extra branch"):
+                    held("unpreserved")
+                self.git(self.author,"fetch","-q",str(workspace),"refs/heads/private:refs/keep/private")
+                self.assertTrue(check()["ready"])
+                (workspace/"tracked.txt").write_text("saved elsewhere\n",encoding="utf-8")
+                self.git(workspace,"stash","push","-q")
+                self.assertEqual(self.git(workspace,"status","--porcelain"),"")
+                saved=self.git(workspace,"rev-parse","refs/stash")
+                self.assertNotIn(saved,objects())
+                with self.subTest(reason="stash"):
+                    held("unpreserved")
+                self.git(self.author,"fetch","-q",str(workspace),"refs/stash:refs/keep/stash")
+                self.assertIn(saved,objects())
+                result = check()
+                self.assertTrue(result["ready"], result["reasons"])
+                self.assertFalse(result["deletes_workspace"])
+                self.assertEqual(Path(result["path"]), workspace.resolve())
+                self.assertEqual(workspace.resolve().parent, self.root.resolve())
+                self.assertEqual(workspace.resolve(), Path(owned.name))
+                size = allocated_bytes(addition)
+                self.assertGreater(size, 0)
+                self.assertIn("still exists", self.cli("workspace-forget",*args,ok=False)["stderr"])
+                owned.cleanup()
+                self.assertFalse(workspace.exists())
+                self.assertTrue(self.cli("workspace-forget",*args)["released"])
+                self.assertEqual(custody["sha256"][str(evidence)], hashlib.sha256(evidence.read_bytes()).hexdigest())
+                for src, old, target, new in refs:
+                    for ref, expected in ((src, old), (target, new)):
+                        self.assertEqual(self.git(self.author, "rev-parse", ref + "^{commit}"), expected)
+                print(f"Retired {kind} fixture, one private file allocated {size} bytes before, 0 after. "
+                      f"Source {source}, squash {landed}, retained refs {len(refs) * 2}.", flush=True)
+
     def test_ordinary_cli_launch_does_not_write_into_the_packaged_payload(self) -> None:
         before = {path.relative_to(self.package): path.read_bytes()
                   for path in self.package.rglob("*") if path.is_file()}
@@ -157,7 +337,7 @@ class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
         initial = self.cli("status", "--session", "enrolled")
         self.assertFalse(initial["session_observed"])
         self.assertEqual(initial["observed_events"], {})
-        cases = [
+        cases: list[tuple[dict[str, object], bool]] = [
             ({"model": "gpt-6-luna", "reasoning_effort": "xhigh", "fork_turns": "none"}, True),
             ({"model": "gpt-6.2-sol", "reasoning_effort": "high", "fork_turns": "none"}, True),
             ({"model": "gpt-6.2-sol", "reasoning_effort": "high", "fork_turns": "2"}, False),
@@ -318,27 +498,55 @@ class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
 
     def test_concurrent_unique_hook_events_aggregate_without_lost_updates(self) -> None:
         self.activate()
-        processes = []
+        events = []
         for index in range(12):
             event = self.spawn("enrolled", model="gpt-6-luna", reasoning_effort="xhigh", fork_turns="none")
             event["tool_use_id"] = f"concurrent-{index}"
-            processes.append(subprocess.Popen(
-                [sys.executable, str(self.package / "hooks/bootstrap.py")],
-                env={**self.env, "PLUGIN_ROOT": str(self.package)},
-                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            ))
-            processes[-1].stdin.write(json.dumps(event).encode("utf-8"))
-            processes[-1].stdin.close()
-        for process in processes:
-            stdout = process.stdout.read()
-            stderr = process.stderr.read()
-            process.stdout.close()
-            process.stderr.close()
-            self.assertEqual(process.wait(timeout=15), 0, stderr.decode("utf-8", "replace"))
-            self.assertEqual((stdout, stderr), (b"", b""))
+            events.append(event)
+        with ThreadPoolExecutor(max_workers=len(events)) as pool:
+            results = list(pool.map(self.hook, events))
+        for result in results:
+            self.assertEqual((result.stdout, result.stderr), (b"", b""))
         run_id = self.cli("status", "--session", "enrolled")["run_id"]
         status = self.cli("status", "--run-id", run_id, "--plugin-data", str(self.data))
         self.assertEqual(status["observed_events"]["PreToolUse"], 12)
+
+    @unittest.skipUnless(os.name == "nt", "Windows file sharing")
+    def test_hook_waits_for_a_reader_and_records_the_event_once(self) -> None:
+        run_id = self.activate()["run_id"]
+        state = self.data / "orchestration-state.json"
+        event = self.spawn("enrolled", model="gpt-6.2-sol", reasoning_effort="high", fork_turns="none")
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            with state.open("rb"):
+                pending = pool.submit(self.hook, event)
+                deadline = time.monotonic() + 10
+                while not list(self.data.glob(f".{state.name}.*")):
+                    if pending.done() or time.monotonic() >= deadline:
+                        self.fail("the hook did not wait for the open state reader")
+                    time.sleep(0.005)
+                time.sleep(0.05)
+            result = pending.result(timeout=15)
+        self.assertEqual((result.stdout, result.stderr), (b"", b""))
+        status = self.cli("status", "--run-id", run_id, "--plugin-data", str(self.data))
+        self.assertEqual(status["observed_events"], {"PreToolUse": 1})
+
+    @unittest.skipUnless(os.name == "nt", "Windows file sharing")
+    def test_hook_denies_when_state_remains_unreadable(self) -> None:
+        import msvcrt
+
+        self.activate()
+        state = self.data / "orchestration-state.json"
+        before = state.read_bytes()
+        event = self.spawn("enrolled", model="gpt-6.2-sol", reasoning_effort="high", fork_turns="none")
+        with state.open("r+b") as stream:
+            msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            try:
+                result = self.hook(event)
+            finally:
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+        self.assertEqual(json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+        self.assertIn(b"cannot be read", result.stderr)
+        self.assertEqual(state.read_bytes(), before)
 
     def test_recent_event_dedup_window_remains_bounded_through_hook_boundary(self) -> None:
         self.activate()
@@ -391,6 +599,10 @@ class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
         early_author_doc.write_text("author approved early retirement\n", encoding="utf-8")
         attestation = self.root / "release.json"
         statement = {
+            "method": "retained",
+            "custody": {"inventory": "fixture/1", "users": [], "consumers": [], "authority": "approval/1",
+                        "sha256": {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+                                   for p in (result_pointer, evidence)}},
             "integration_result": str(result_pointer),
             "evidence": [str(evidence)],
             "retained_repo": str(self.author),
@@ -460,7 +672,7 @@ class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
         self.git(self.root, "clone", "--quiet", str(self.author), str(workspace))
         self.git(workspace, "config", "user.name", "Runtime Test")
         self.git(workspace, "config", "user.email", "runtime-test@example.invalid")
-        self.register_workspace("enrolled", workspace, base_commit)
+        self.register_workspace("enrolled", workspace, base_commit, target="refs/heads/coordinator")
         (workspace / ".gitignore").write_text("ignored-output/\n", encoding="utf-8")
         (workspace / "ignored-output").mkdir()
         (workspace / "ignored-output" / "leftover.bin").write_bytes(b"leftover")
@@ -490,6 +702,21 @@ class PluginRuntimeTests(RuntimeFixture, unittest.TestCase):
         self.assertIn("actual Git ref", joined)
         self.assertIn("not attested clear", joined)
         self.assertTrue(workspace.is_dir())
+
+    def test_worker_registration_requires_a_branch_before_release(self) -> None:
+        base = self.init_repository(self.author)
+        self.activate()
+        workspace = self.root / "worker"
+        self.git(self.root, "clone", "-q", "--no-hardlinks", str(self.author), str(workspace))
+        args = ["workspace-register", "--session", "enrolled", "--path", str(workspace),
+                "--kind", "worker", "--base-commit", base, "--plugin-data", str(self.data)]
+        denied = self.cli(*args, ok=False)
+        self.assertIn("worker target", denied["stderr"])
+        self.assertIn("worker target", self.cli(*args, "--target", "refs/keep/frozen", ok=False)["stderr"])
+        self.assertTrue(self.cli(*args, "--target", "refs/heads/coordinator")["registered"])
+        denied = self.cli(*args, "--target", "refs/heads/unrelated", ok=False)
+        self.assertIn("different metadata", denied["stderr"])
+        self.assertIn("worker target", self.cli(*args, ok=False)["stderr"])
 
     def test_workspace_registration_refuses_author_checkout_and_never_creates_elsewhere(self) -> None:
         base_commit = self.init_repository(self.author)

@@ -31,7 +31,10 @@ the [task-chat roster](references/protocol.md#task-chat-roster) current.
 
 The Orchestrator owns shared contracts, author interaction, integration and final
 acceptance. Coordinators decompose and complete workstreams, assign workers and
-verify their results. Worker, reviewer and verifier assignments remain leaves.
+verify their results. Workers, reviewers and verifiers are leaf subagents.
+Use [continuous verification](references/workflow.md#continuous-verification)
+during implementation. Follow [artifact lifetimes](references/workflow.md#artifact-lifetimes)
+at each decision.
 Model selection leaves these responsibilities with their assigned owners.
 
 Delegate research and summarization through the resolved worker route. A parent may
@@ -53,6 +56,10 @@ return relevant findings, sources, counterevidence and limits.
 - Coordinators/verifiers: [verification.md](references/verification.md) when
   defining, executing or reconciling acceptance checks; send leaves only the
   assigned procedure and required inputs.
+
+For an on-demand update, selective context or a local dashboard, use the
+[private views](references/workflow.md#catch-up-without-resuming-work).
+Keep hold and dispatch decisions separate from status.
 
 ## Keep execution economical
 
@@ -81,8 +88,10 @@ hold acknowledgments, resumption and abandoning an approach.
 
 Workers run meaningful checks and report evidence. Apply the
 [review gate](references/protocol.md#review-gate) to substantial deliverables. The
-coordinator reviews the artifact and behavior against the contract, an independent
-verifier assesses it, and Orchestrator checks the integrated result. Reuse
+coordinator sets acceptance criteria before assignment. Verifiers check worker
+outputs. A reviewer checks the workload, including the work, verification
+reports and interactions across tasks. Orchestrator checks the integrated
+result with independent verification. Reuse
 valid checks; repeat only for changed inputs, conflicting evidence or a specific
 gap. Run mechanical inventories once by script. Protocol defines acceptance states.
 

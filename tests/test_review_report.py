@@ -79,7 +79,7 @@ class ReviewReportTests(unittest.TestCase):
 
     def run_cli(self, data, *args):
         self.source.write_text(json.dumps(data), encoding="utf-8")
-        return subprocess.run([sys.executable, str(SCRIPT), str(self.source), *args], env=self.env, capture_output=True, text=True, check=False)
+        return subprocess.run([sys.executable, str(SCRIPT), str(self.source), *args], env=self.env, capture_output=True, encoding="utf-8", text=True, check=False)
 
     def test_ready_consistency_gates_and_invalid_claims_through_cli(self):
         mutations = {
@@ -184,11 +184,13 @@ class ReviewReportTests(unittest.TestCase):
         row["identity"]["package"] = payload
         row["reuse"] = {"verified": True, "target_identity": deepcopy(row["identity"]), "evidence": [payload]}
         data["findings"] = [dict(finding(), title=payload, source="javascript:alert(1)", observed=payload)]
-        args = ("--workspace", str(self.workspace), "--output", "reports/review.html")
+        args = ("--preview",)
         result = self.run_cli(data, *args)
         self.assertEqual(result.returncode, 0, result.stderr)
-        target = self.workspace / "reports" / "review.html"
-        original = target.read_bytes()
+        original = result.stdout.encode("utf-8")
+        self.assertIn("Unbound preview",result.stdout)
+        self.assertIn("Offline report · schema version 2",result.stdout)
+        self.assertNotIn("validates the supplied Git checkout",result.stdout)
         parsed = ParsedReport()
         parsed.feed(original.decode("utf-8"))
         self.assertIn(payload, "".join(parsed.text))
@@ -197,20 +199,20 @@ class ReviewReportTests(unittest.TestCase):
         self.assertFalse(any(attrs.get("href", "").startswith("javascript:") for _, attrs in parsed.elements))
         self.assertTrue(any(tag == "meta" and attrs.get("http-equiv") == "Content-Security-Policy" and "default-src 'none'" in attrs.get("content", "") for tag, attrs in parsed.elements))
         self.assertEqual(self.run_cli(data, *args).returncode, 0)
-        self.assertEqual(target.read_bytes(), original)
+        self.assertEqual(self.run_cli(data, *args).stdout.encode("utf-8"), original)
         data["title"] = "Changed report"
-        self.assertNotEqual(self.run_cli(data, *args).returncode, 0)
-        self.assertEqual(target.read_bytes(), original)
+        self.assertNotEqual(self.run_cli(data, "--workspace", str(self.workspace), "--output", "report.html").returncode, 0)
+        self.assertFalse((self.workspace/"report.html").exists())
 
     def test_unassessed_quality_remains_unknown_and_blocks_ready(self):
         data = review()
         data.update(verdict="Incomplete", overall_score=None)
         data["dimensions"][0].update(score=None, evidence=[], rationale="Storage receipt could not be obtained.")
-        args = ("--workspace", str(self.workspace), "--output", "unknown.html")
+        args = ("--preview",)
         result = self.run_cli(data, *args)
         self.assertEqual(result.returncode, 0, result.stderr)
         parsed = ParsedReport()
-        parsed.feed((self.workspace / "unknown.html").read_text(encoding="utf-8"))
+        parsed.feed(result.stdout)
         text = "".join(parsed.text)
         self.assertIn("Not assessed", text)
         self.assertIn("Overall quality is not assessed.", text)
@@ -233,10 +235,10 @@ class ReviewReportTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("calibration:", result.stderr)
                 data["calibration"]["evidence"] = ["calibration-receipt.txt:12"]
-                result = self.run_cli(data, "--workspace", str(self.workspace), "--output", status + ".html")
+                result = self.run_cli(data, "--preview")
                 self.assertEqual(result.returncode, 0, result.stderr)
                 parsed = ParsedReport()
-                parsed.feed((self.workspace / (status + ".html")).read_text(encoding="utf-8"))
+                parsed.feed(result.stdout)
                 text = "".join(parsed.text)
                 self.assertIn("Recorded calibration: " + status, text)
                 self.assertIn("calibration-receipt.txt:12", text)
@@ -267,10 +269,10 @@ class ReviewReportTests(unittest.TestCase):
         data = review()
         data["findings"] = [dict(finding(), source=source, evidence=[https, local, *unsafe])]
         data["requirements"][0]["evidence"] = [local]
-        result = self.run_cli(data, "--workspace", str(self.workspace), "--output", "links.html")
+        result = self.run_cli(data, "--preview")
         self.assertEqual(result.returncode, 0, result.stderr)
         parsed = ParsedReport()
-        parsed.feed((self.workspace / "links.html").read_text(encoding="utf-8"))
+        parsed.feed(result.stdout)
         hrefs = [attrs["href"] for tag, attrs in parsed.elements if tag == "a" and "href" in attrs]
         for value in (source, https, local):
             self.assertIn(value, hrefs)

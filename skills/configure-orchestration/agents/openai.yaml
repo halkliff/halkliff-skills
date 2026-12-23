@@ -1,0 +1,7 @@
+interface:
+  display_name: "Configure orchestration"
+  short_description: "Check settings and preview a scoped run change"
+  default_prompt: "Use $configure-orchestration to show the effects of the requested change before applying it."
+
+policy:
+  allow_implicit_invocation: false

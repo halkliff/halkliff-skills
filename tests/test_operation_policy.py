@@ -6,13 +6,12 @@ import json
 import subprocess
 import sys
 import time
-import unittest
 from pathlib import Path
 
 from test_plugin_runtime import RuntimeFixture
 
 
-class OperationPolicyTests(RuntimeFixture, unittest.TestCase):
+class OperationPolicyTests(RuntimeFixture):
     def setUp(self) -> None:
         super().setUp()
         self.head = self.init_repository(self.author)
@@ -51,7 +50,7 @@ class OperationPolicyTests(RuntimeFixture, unittest.TestCase):
         )
         self.input_file = self.root / "items.json"
         self.input_file.write_text('["first","second"]', encoding="utf-8")
-        self.policy_value = {
+        self.policy_value: dict = {
             "schema_version": 1, "revision": 1,
             "author_constraints": {"resource_floor": {"bytes": 1073741824, "basis_ref": "brief.md#author"}},
             "root_controls": {"resource_headroom": {"bytes": 10200547328, "basis_ref": "plan.md#headroom"}},
@@ -69,7 +68,7 @@ class OperationPolicyTests(RuntimeFixture, unittest.TestCase):
             "workspace": str(self.workspace), "basis_ref": "brief.md#review", "max_invocations": 1,
         }
         self.policy_file = self.write_json("policy-1.json", self.policy_value)
-        self.request_value = {
+        self.request_value: dict = {
             "schema_version": 1, "policy_revision": 1, "grant": "build", "role": "worker",
             "adapter": "fixture", "consumer": "fixture.cli", "claim_kind": "build", "procedure": "verify-v1",
             "workspace": str(self.workspace), "expected_head": self.head,
@@ -106,6 +105,69 @@ class OperationPolicyTests(RuntimeFixture, unittest.TestCase):
         path = self.write_json(f"policy-{value['revision']}.json", value)
         return self.cli("policy-select", "--session", session, "--expected-revision", str(expected),
                         "--policy", str(path), "--plugin-data", str(self.data), ok=ok)
+
+    def test_placement_requires_approved_project(self) -> None:
+        active = self.activate(policy=str(self.policy_file))
+        request = dict(project_id="p", project=dict(projectId="p", hostId="local", projectKind="local",
+                                                   rootPaths=[str(self.workspace)]),
+                       roots=[str(self.workspace)], head=self.head, role="worker", grant="review", revision=1)
+        rejected = self.cli("placement", "--session", "enrolled", "--run-id", active["run_id"],
+                            "--plugin-data", str(self.data), "--request",
+                            str(self.write_json("placement.json", request)), ok=False)
+        self.assertIn("project does not match selected policy", rejected["stderr"])
+        for roots in ([], ["relative"], [str(self.workspace)] * 2):
+            with self.subTest(roots=roots):
+                successor = copy.deepcopy(self.policy_value)
+                successor["revision"] = 2
+                successor["author_constraints"]["project"] = {"id": "p", "roots": roots}
+                self.assertIn("project root", self.update_policy(successor, ok=False)["stderr"])
+
+    def test_project_target_and_independent_child_readback(self) -> None:
+        self.policy_value["author_constraints"]["project"] = {"id": "p", "roots": [str(self.workspace)]}
+        self.policy_value["roles"]["coordinator"] = {"model": "gpt-6.2-sol", "effort": "low"}
+        self.policy_value["grants"]["review"]["roles"] = ["coordinator","worker"]
+        self.write_json("policy-1.json", self.policy_value)
+        active = self.activate(policy=str(self.policy_file))
+        workspace = str(self.workspace)
+        project = dict(projectId="p", hostId="local", projectKind="local", rootPaths=[workspace])
+        request = dict(project=project, project_id="p", roots=[workspace], head=self.head,
+                       role="coordinator", grant="review", revision=1)
+
+        def place(value, ok=True):
+            return self.cli("placement", "--session", "enrolled", "--run-id", active["run_id"],
+                            "--plugin-data", str(self.data), "--request",
+                            str(self.write_json("placement.json", value)), ok=ok)
+
+        self.assertIn("subagent",place(dict(request,role="worker"),ok=False)["stderr"])
+        self.assertEqual(place(request), dict(target=dict(type="project", projectId="p",
+                                                          environment=dict(type="local")),
+                                              model="gpt-6.2-sol", thinking="low"))
+        wrong_id = dict(project_id="other", project=dict(project, projectId="other"))
+        expanded = [workspace, str(self.author)]
+        wrong_roots = dict(roots=expanded, project=dict(project, rootPaths=expanded))
+        self.assertIn("selected policy", place(request | wrong_id, ok=False)["stderr"])
+        self.assertIn("roots changed", place(request | wrong_roots, ok=False)["stderr"])
+        report = dict(thread="worker", cwd=workspace, checkout=workspace, head=self.head,
+                      coord=str(self.coord), source="turn/1")
+        thread = dict(id="worker", projectId="p", hostId="local", cwd=workspace,
+                      model="gpt-6.2-sol", reasoningEffort="low")
+        observed = dict(request, thread_id="worker", thread=thread, report=report)
+        checked = place(observed)
+        self.assertEqual((checked["subject"], checked["project"], checked["effort"]), ("worker", "p", "low"))
+        for change, cause in (
+            (dict(revision=2), "stale policy"),
+            (dict(project=dict(project, rootPaths=[workspace, str(self.author)])), "roots changed"),
+            (wrong_id | dict(thread=dict(thread, projectId="other")), "selected policy"),
+            (wrong_roots, "roots changed"),
+            (dict(thread=dict(thread, projectId="same-name")), "thread binding"),
+            (dict(thread=dict(thread, reasoningEffort=None)), "model or effort"),
+            (dict(thread=dict(thread, model="gpt-6-luna")), "model or effort"),
+            (dict(report=dict(report, cwd=str(self.author))), "initial checkout"),
+            (dict(report=dict(report, coord=str(self.author))), "contract root"),
+            (dict(head="0" * 40), "workspace moved"),
+        ):
+            with self.subTest(change=change):
+                self.assertIn(cause, place(observed | change, ok=False)["stderr"])
 
     def test_active_hook_checks_selected_revision_grant_and_latest_role(self) -> None:
         active = self.start()
@@ -619,6 +681,7 @@ class OperationPolicyTests(RuntimeFixture, unittest.TestCase):
         self.write_json("policy-1.json", self.policy_value)
         self.start()
         self.cli("workspace-register", "--session", "enrolled", "--path", str(other), "--kind", "worker",
+                 "--target", "refs/heads/coordinator",
                  "--base-commit", self.head, "--expected-head", self.head, "--plugin-data", str(self.data))
         (self.workspace / "wait").write_text("wait", encoding="utf-8")
         process = subprocess.Popen([sys.executable, str(self.package / "scripts/orchestration.py"), "operation",
@@ -646,7 +709,7 @@ class OperationPolicyTests(RuntimeFixture, unittest.TestCase):
                      "--author-repo", str(self.author), "--policy", str(cross_policy_file),
                      "--plugin-data", str(self.data))
             self.cli("workspace-register", "--session", "other-root", "--path", str(cross_workspace),
-                     "--kind", "worker", "--base-commit", self.head, "--expected-head", self.head,
+                     "--kind", "worker", "--target", "refs/heads/coordinator", "--base-commit", self.head, "--expected-head", self.head,
                      "--plugin-data", str(self.data))
             cross_request = self.write_json("cross-request.json", self.request_value | {"workspace": str(cross_workspace)})
             denied = self.cli("operation", "--session", "other-root", "--request", str(cross_request),

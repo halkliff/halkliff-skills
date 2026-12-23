@@ -1,16 +1,19 @@
 # Local orchestration plugin
 
-The plugin packages the existing `orchestrate-work` workflow as one explicit
-entrypoint. Its bundled dependencies live under `support/skills/`; they are
-resources loaded by that workflow and do not add more discoverable skills.
-The standalone skill installation remains available separately.
+The plugin exposes three explicit workflows. Use `orchestrate-work-plugin`
+for delivery, `design-work` for an engineering decision and
+`configure-orchestration` for settings. Only delivery activates helpers.
+All three use the same bundled Python core. Dependencies under
+`support/skills/` stay private resources. Independent review uses its own
+plugin. All four workflows are also available as standalone skills. Use Python 3.14
+or later to run the shared core.
 
 ## Build offline
 
 From the repository root, run:
 
 ```powershell
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.4
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.3.0
 ```
 
 To validate sources and destination safety without writing the package, add
@@ -238,17 +241,70 @@ or task completion.
 Register an isolated workspace explicitly with the pinned CLI:
 
 ```text
-python "<pinned-cli>" workspace-register --session "<id>" --path "<absolute-workspace>" --kind <worker-or-integration> --base-commit <full-commit-id>
+python "<pinned-cli>" workspace-register --session "<id>" --path "<absolute-workspace>" --kind worker --target refs/heads/<branch> --base-commit <full-commit-id>
 ```
 
-When integration and retained evidence justify release, the orchestrator writes
-one release statement and references it with `workspace-release --session <id>
---path <absolute-workspace> --attestation <absolute-json-file>`. The statement
-contains absolute `integration_result`, `evidence` paths, and `retained_repo`;
-full `base_ref` and `result_ref`; the `result_commit`; and the attested booleans
-`delivery_resolved`, `operations_clear`, and `reports_resolved`. These pointers
-refer to the core workflow's authoritative result and evidence. Retain the
-integration result and evidence outside the retiring workspace.
+Worker registration requires a target. For the integration checkout, use
+`--kind integration` and omit `--target`.
+Use the branch chosen by the integration owner. The release must name the
+same branch even if another branch points to the same commit. The target
+cannot be changed through a release statement or a repeated registration.
+
+The owner records a release statement with `workspace-release --session <id>
+--path <absolute-workspace> --attestation <absolute-json-file>`. Include
+`retained_repo`, full `base_ref` and `result_ref`, `result_commit` and the
+booleans `delivery_resolved`, `operations_clear` and `reports_resolved`.
+Use the selected integration checkout or, by default, the author repository.
+For a worker use a `delivery` object with the live `target` under `refs/heads/`.
+
+- For `mode` equal to `integrated`, supply `landed`. The live target must
+  resolve to that integration commit. Verify the actual combined result.
+- For `mode` equal to `child-pr`, name the published child `branch`. Supply
+  `published`, `verified` and `reviewed` matching the latest result, and
+  `base`, `verified_base` and `reviewed_base` matching the target tip.
+  Confirm publication separately with the authorized provider. The local
+  adapter checks the observed refs and records the owner's attestation.
+  It cannot establish a hosted push, approve a feature PR or authorize a merge.
+
+These modes require no private review archive. Only the integration workspace
+uses external `integration_result` and `evidence` paths on this controller.
+An older run keeps its original pin and release contract. A worker cannot
+select the older contract by omitting the target or delivery statement.
+Recheck the directory identity, incoming users across runs and current refs
+immediately before removal. Only the registered owner may run
+`workspace-forget --session <id> --path <absolute-workspace>` after confirming
+the released copy is absent. Delete its temporary release statement then.
+
+The release statement must also identify the preservation method. Use
+`method` equal to `retained` for direct retention. For `squash`, preserve
+the original source as `result_ref` and provide the distinct `landing_ref`
+and `landing_commit`. The registered base must be the actual parent of
+the squash. Preflight computes the combined tree in a disposable object store
+inside the coordination directory. It checks all workspace objects against
+objects reachable from retained refs. This includes private branches, stashes
+and unreferenced objects. A missing object keeps the workspace, even if HEAD
+and the index match. Establish custody or obtain a separate owner disposition
+before retirement. Keep the repositories quiescent throughout the check and
+cleanup. A preflight result is a point-in-time observation.
+
+Include a `custody` object with the following fields.
+
+| Field | Required evidence |
+|---|---|
+| `inventory` | Reference to the owner's current, complete inventory of checkouts and operations. |
+| `consumers` | Absolute checkout paths for other potential Git users, in addition to registered workspaces and the author checkout. |
+| `users` | Open jobs, readers, writers, handoffs and outstanding evidence dependencies. Only an empty list qualifies for release. |
+| `authority` | Reference to the specific current release approval. |
+| `sha256` | Map from each absolute evidence and integration result path to the digest of its retained bytes. |
+
+Reissue older statements with verified custody evidence before cleanup.
+Check incoming alternates separately from the independence of the retained
+repository. The helper can inspect only registered and declared consumers.
+Hold release when that list may be incomplete, an external consumer is
+unavailable, or storage or authority is uncertain. Recheck the inventory
+immediately before cleanup under exclusive ownership. Keep a denial in
+force until new authority arrives. Record the result and measure actual
+reclamation separately from the sum of file lengths.
 
 For an integration workspace, also provide either `author_commit` with `repo`,
 `commit`, and `delivery_association_attested: true`, or an
@@ -302,5 +358,9 @@ The package includes the refreshed pinned pstack and Matt Pocock dependencies,
 `benchmark-checklist`, `handoff`, and `correct`. The core protocol owns completion:
 one handoff under the recorded coordination root, then goal completion and an
 optional `/correct` offer. These support resources are loaded only when needed;
-the plugin still exposes one explicit orchestration entrypoint. Publishing this
-update does not migrate active runs or execute a correction session.
+the plugin exposes three explicit skills. Only `orchestrate-work-plugin`
+activates the delivery helpers. Publishing or installing the package leaves
+active runs on their original pins. Follow the
+[transfer and rollback guide](../skills/configure-orchestration/SKILL.md#move-a-paused-workflow)
+for compatible native state. Desktop hook sessions require an independently
+verified handoff. A package update cannot start a correction session.

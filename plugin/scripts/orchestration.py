@@ -13,12 +13,13 @@ import sys
 import tempfile
 import time
 import uuid
+from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
-from typing import Any
+from typing import Any, TypeVar
 
 sys.dont_write_bytecode = True
-import operation_policy
+import operation_policy  # noqa: E402 - keep bytecode out of the pinned snapshot
 
 
 STATE_NAME = "orchestration-state.json"
@@ -152,6 +153,22 @@ def _write_locator_locked(bindings: dict[str, str]) -> None:
     _atomic_json(path, current)
 
 
+_T = TypeVar("_T")
+
+
+def _shared_file(path: Path, operation: Callable[[], _T]) -> _T:
+    # Windows readers and atomic replacement can briefly deny each other access.
+    deadline = time.monotonic() + 0.25
+    while True:
+        _reject_link_ancestry(path)
+        try:
+            return operation()
+        except PermissionError:
+            if os.name != "nt" or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.01)
+
+
 def _atomic_json(path: Path, data: dict[str, Any]) -> None:
     fd, temp_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     try:
@@ -160,7 +177,7 @@ def _atomic_json(path: Path, data: dict[str, Any]) -> None:
             stream.write("\n")
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temp_name, path)
+        _shared_file(path, lambda: os.replace(temp_name, path))
     finally:
         try:
             os.unlink(temp_name)
@@ -330,9 +347,8 @@ def _empty_state() -> dict[str, Any]:
 
 
 def _read_state(path: Path) -> dict[str, Any]:
-    _reject_link_ancestry(path)
     try:
-        state = json.loads(path.read_text(encoding="utf-8"))
+        state = json.loads(_shared_file(path, lambda: path.read_text(encoding="utf-8")))
     except FileNotFoundError:
         return _empty_state()
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -389,9 +405,12 @@ def _state_lock(data_root: Path, lock_name: str = ".orchestration-state.lock"):
     while descriptor is None:
         try:
             descriptor = os.open(lock_path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-        except FileExistsError:
+        except (FileExistsError, PermissionError) as exc:
+            # Windows can deny exclusive creation while a released lock is being deleted.
+            if isinstance(exc, PermissionError) and os.name != "nt":
+                raise
             if time.monotonic() >= deadline:
-                raise RuntimeErrorMessage("runtime state is busy (lock wait exceeded 2 seconds)")
+                raise RuntimeErrorMessage("runtime state is busy (lock wait exceeded 2 seconds)") from exc
             time.sleep(0.025)
     try:
         os.write(descriptor, str(os.getpid()).encode("ascii"))
@@ -576,6 +595,19 @@ def command_operation(args: argparse.Namespace) -> dict[str, Any]:
     return operation_policy.operation(sys.modules[__name__], args, data)
 
 
+def command_placement(args: argparse.Namespace) -> dict[str, Any]:
+    session = _identifier(args.session, "session")
+    data = _plugin_data(args.plugin_data)
+    request = _absolute_file(args.request, "placement request")
+    _, run_id, run = _active_run(data, session)
+    if args.run_id != run_id:
+        raise RuntimeErrorMessage("wrong run for placement")
+    _require_pinned_source(data, run)
+    rt = sys.modules[__name__]
+    value, _ = operation_policy._read_json(rt, request, "placement request", 1_048_576)
+    return operation_policy.placement(rt, session, run, value)
+
+
 def _policy_status(run: dict[str, Any]) -> dict[str, Any]:
     result: dict[str, Any] = {"root_session": run.get("root_session"), "policy": run.get("policy"),
                               "policy_selected": bool(run.get("policy")), "policy_valid": None,
@@ -598,9 +630,10 @@ def command_status(args: argparse.Namespace) -> dict[str, Any]:
     if args.plugin_data:
         data = _plugin_data(args.plugin_data)
     elif args.session:
-        data = _locator_data_for(args.session)
-        if data is None:
+        located = _locator_data_for(args.session)
+        if located is None:
             return {"active": False, "session_id": args.session, "run_id": None}
+        data = located
     else:
         data = _plugin_data()
     state_path = data / STATE_NAME
@@ -793,8 +826,13 @@ def _observation_status(run: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _git(repo: Path, *arguments: str) -> str:
-    env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+def _git(repo: Path, *arguments: str, object_store: tuple[str, str] | None = None) -> str:
+    env = {key: value for key, value in os.environ.items() if not key.upper().startswith("GIT_")}
+    env.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1")
+    if object_store:
+        scratch, retained = object_store
+        env.update(GIT_OBJECT_DIRECTORY=scratch, GIT_ALTERNATE_OBJECT_DIRECTORIES=retained,
+                   TEMP=scratch, TMP=scratch, TMPDIR=scratch)
     try:
         result = subprocess.run(
             ["git", *arguments], cwd=repo, env=env, text=True,
@@ -808,7 +846,7 @@ def _git(repo: Path, *arguments: str) -> str:
     return result.stdout.strip()
 
 
-def _absolute_directory(raw: str, label: str) -> Path:
+def _absolute_directory(raw: object, label: str) -> Path:
     if not isinstance(raw, str):
         raise RuntimeErrorMessage(f"{label} must be an absolute directory path")
     path = Path(raw)
@@ -915,6 +953,11 @@ def _retained_object_store_reason(repo: Path, workspace: Path) -> str | None:
     return None
 
 
+def _workspace_identity(workspace: Path) -> list[int]:
+    info = workspace.lstat()
+    return [info.st_dev, info.st_ino, getattr(info, "st_birthtime_ns", 0)]
+
+
 def command_workspace_register(args: argparse.Namespace) -> dict[str, Any]:
     session = _identifier(args.session, "session")
     data = _plugin_data(args.plugin_data)
@@ -922,6 +965,12 @@ def command_workspace_register(args: argparse.Namespace) -> dict[str, Any]:
         state, run_id, run = _active_run(data, session)
         workspace = _workspace_path_for_run(args.path, run, data)
         base_commit = _commit_object(workspace, args.base_commit)
+        if args.kind == "worker" and not args.target:
+            raise RuntimeErrorMessage("worker target must name the authorized live integration branch")
+        if args.target is not None:
+            if args.kind != "worker" or not args.target.startswith("refs/heads/"):
+                raise RuntimeErrorMessage("worker target must name a branch under refs/heads/")
+            _git(workspace, "check-ref-format", args.target)
         workspaces = run["workspaces"]
         path_key = str(workspace)
         owner = session
@@ -940,7 +989,9 @@ def command_workspace_register(args: argparse.Namespace) -> dict[str, Any]:
                         raise RuntimeErrorMessage("one integration workspace and owner are already selected")
         existing = workspaces.get(path_key)
         if existing is not None:
-            if (existing.get("kind") != args.kind or existing.get("base_commit") != base_commit
+            if (existing.get("identity") != _workspace_identity(workspace)
+                    or existing.get("target") != args.target
+                    or existing.get("kind") != args.kind or existing.get("base_commit") != base_commit
                     or (run.get("policy") and existing.get("owner") != owner)):
                 raise RuntimeErrorMessage("workspace is already registered with different metadata")
             return {"registered": True, "session_id": session, "run_id": run_id,
@@ -956,7 +1007,9 @@ def command_workspace_register(args: argparse.Namespace) -> dict[str, Any]:
             raise RuntimeErrorMessage("workspace registry is full; resolve an existing record first")
         workspaces[path_key] = {
             "path": path_key,
+            "identity": _workspace_identity(workspace),
             "kind": args.kind,
+            "target": args.target,
             "base_commit": base_commit,
             "owner": owner,
             "registered_at": int(time.time()),
@@ -998,12 +1051,80 @@ def command_workspace_release(args: argparse.Namespace) -> dict[str, Any]:
             "attestation_sha256": pointer["sha256"]}
 
 
+def _custody_reasons(workspace: Path, run: dict[str, Any], attestation: dict[str, Any]) -> list[str]:
+    """Check registered and declared consumers. Only the owner can attest inventory completeness."""
+    custody = attestation.get("custody")
+    if not isinstance(custody, dict):
+        return ["missing workspace custody inventory"]
+    reasons = []
+    if custody.get("users") != []:
+        reasons.append("unresolved workspace users")
+    for key in ("inventory", "authority"):
+        if not isinstance(custody.get(key), str) or not custody[key].strip():
+            reasons.append(f"missing custody {key}")
+    consumers = custody.get("consumers")
+    if not isinstance(consumers, list) or not all(isinstance(c, str) for c in consumers):
+        return reasons + ["incomplete consumer list"]
+    try:
+        paths = set(consumers) | set(run["workspaces"]) | {run["author_repo"]}
+        paths.update(run.get("known_consumers", []))
+        for raw in sorted(paths):
+            other = _absolute_directory(raw, "consumer")
+            if other == workspace:
+                continue
+            _git_root(other)
+            for row in _git(other, "count-objects", "-v").splitlines():
+                if row.startswith("alternate: "):
+                    alternate = _absolute_directory(row.removeprefix("alternate: "), "incoming alternate")
+                    if workspace == alternate or workspace in alternate.parents:
+                        reasons.append(f"incoming alternate from {other}")
+            common = _git(other, "rev-parse", "--path-format=absolute", "--git-common-dir")
+            _ensure_disjoint(_absolute_directory(common, "Git common directory"), workspace,
+                             "consumer Git directory and workspace")
+        if len(_git(workspace, "worktree", "list", "--porcelain").split("\n\n")) != 1:
+            reasons.append("additional worktrees use this repository")
+        digests = custody.get("sha256")
+        files = [] if "delivery" in attestation else [attestation.get("integration_result"), *attestation.get("evidence", [])]
+        for raw in files:
+            path = _absolute_file(raw, "custody record")
+            _ensure_disjoint(path, workspace, "custody record and workspace")
+            if not isinstance(digests, dict) or digests.get(raw) != _sha256(path.read_bytes()):
+                reasons.append("unverified custody record digest")
+    except (RuntimeErrorMessage, OSError, UnicodeError, TypeError) as exc:
+        reasons.append(f"could not verify workspace custody: {exc}")
+    return reasons
+
+
+def _unpreserved_objects(workspace: Path, retained: Path) -> list[str]:
+    # Include side branches, reflogs, stashes and unreachable commits. Loose
+    # objects in the retained checkout alone offer no protection from pruning.
+    objects = _git(workspace, "cat-file", "--batch-all-objects", "--batch-check=%(objectname)")
+    preserved = _git(retained, "rev-list", "--objects", "--all", "--no-object-names")
+    return sorted(set(objects.splitlines()) - set(preserved.splitlines()))
+
+
+def _squash_tree(retained: Path, base: str, result: str, run: dict[str, Any]) -> str:
+    # merge-tree materializes trees even on a rejected mapping.
+    coord = _absolute_directory(run["coord_root"], "coordination root")
+    objects = _git(retained, "rev-parse", "--path-format=absolute", "--git-path", "objects")
+    if os.pathsep in objects:
+        raise RuntimeErrorMessage("ambiguous retained object path")
+    try:
+        with tempfile.TemporaryDirectory(dir=coord, prefix="squash-") as scratch:
+            return _git(retained, "merge-tree", "--write-tree", base, result,
+                        object_store=(scratch, objects))
+    except OSError as exc:
+        raise RuntimeErrorMessage(f"temporary squash comparison unavailable: {exc}") from exc
+
+
 def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, Any]) -> list[str]:
     reasons: list[str] = []
     try:
         _reject_link_ancestry(workspace)
         if not workspace.is_dir():
             reasons.append("workspace path is missing")
+        elif record.get("identity") != _workspace_identity(workspace):
+            reasons.append("registered workspace replaced")
         else:
             _git_root(workspace)
             head = _git(workspace, "rev-parse", "--verify", "HEAD^{commit}").lower()
@@ -1045,6 +1166,7 @@ def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, A
     if attestation is None:
         return list(dict.fromkeys(reasons))
 
+    reasons.extend(_custody_reasons(workspace, run, attestation))
     for field, description in (
         ("delivery_resolved", "delivery remains unresolved"),
         ("operations_clear", "an operation is not attested clear"),
@@ -1053,23 +1175,43 @@ def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, A
         if attestation.get(field) is not True:
             reasons.append(description)
 
-    integration_result = attestation.get("integration_result")
-    try:
-        integration_result_path = _absolute_file(integration_result, "integration result")
-        _ensure_disjoint(integration_result_path, workspace, "integration result and workspace")
-    except RuntimeErrorMessage as exc:
-        reasons.append(str(exc))
-
-    evidence = attestation.get("evidence")
-    if not isinstance(evidence, list) or not evidence:
-        reasons.append("retained evidence must name at least one existing external file")
+    delivery = attestation.get("delivery")
+    if record.get("kind") == "worker":
+        if not record.get("target"):
+            reasons.append("worker target was never registered")
+        if not isinstance(delivery, dict):
+            reasons.append("registered target requires current delivery")
+    if "delivery" in attestation:
+        if record.get("kind") != "worker" or not isinstance(delivery,dict):
+            reasons.append("only a worker copy can use current delivery")
+        elif delivery.get("mode") == "child-pr":
+            for key in ("published","verified","reviewed"):
+                if not delivery.get(key) or delivery[key] != attestation.get("result_commit"):
+                    reasons.append(f"{key} revision does not match child head")
+        elif delivery.get("mode") == "integrated":
+            expected = attestation.get("landing_commit") if attestation.get("method")=="squash" else attestation.get("result_commit")
+            if not expected or delivery.get("landed")!=expected:
+                reasons.append("landed revision does not match integration")
+        else:
+            reasons.append("unknown delivery mode")
     else:
-        for item in evidence:
-            try:
-                evidence_path = _absolute_file(item, "retained evidence")
-                _ensure_disjoint(evidence_path, workspace, "retained evidence and workspace")
-            except RuntimeErrorMessage as exc:
-                reasons.append(str(exc))
+        integration_result = attestation.get("integration_result")
+        try:
+            integration_result_path = _absolute_file(integration_result, "integration result")
+            _ensure_disjoint(integration_result_path, workspace, "integration result and workspace")
+        except RuntimeErrorMessage as exc:
+            reasons.append(str(exc))
+
+        evidence = attestation.get("evidence")
+        if not isinstance(evidence, list) or not evidence:
+            reasons.append("retained evidence must name at least one existing external file")
+        else:
+            for item in evidence:
+                try:
+                    evidence_path = _absolute_file(item, "retained evidence")
+                    _ensure_disjoint(evidence_path, workspace, "retained evidence and workspace")
+                except RuntimeErrorMessage as exc:
+                    reasons.append(str(exc))
 
     retained_root: Path | None = None
     retained_repo = attestation.get("retained_repo")
@@ -1082,6 +1224,11 @@ def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, A
         storage_reason = _retained_object_store_reason(retained_root, workspace)
         if storage_reason:
             reasons.append(storage_reason)
+            retained_root = None
+        else:
+            missing = _unpreserved_objects(workspace, retained_root)
+            if missing:
+                reasons.append(f"unpreserved workspace objects ({len(missing)}), including {missing[0]}")
     except RuntimeErrorMessage as exc:
         reasons.append(str(exc))
         retained_root = None
@@ -1099,6 +1246,27 @@ def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, A
             reasons.append(f"{label} does not preserve a commit under an actual Git ref")
             return None
 
+    if isinstance(delivery, dict):
+        target = delivery.get("target")
+        if (retained_root is None or retained_root != Path(run["integration_root"])
+                or target != record.get("target")
+                or not isinstance(target, str) or not target.startswith("refs/heads/")):
+            reasons.append("designated live integration target required")
+        else:
+            try:
+                actual = _git(retained_root, "show-ref", "--verify", "--hash", target).lower()
+                if delivery.get("mode") == "integrated":
+                    if actual != delivery.get("landed"):
+                        reasons.append("live integration tip differs from landed commit")
+                elif delivery.get("mode") == "child-pr":
+                    if delivery.get("base") != actual or delivery.get("verified_base") != actual or delivery.get("reviewed_base") != actual:
+                        reasons.append("current target sign-off required")
+                    branch = delivery.get("branch")
+                    if (not isinstance(branch,str) or not branch.startswith("refs/heads/")
+                            or branch == target or _git(retained_root, "show-ref", "--verify", "--hash", branch).lower() != delivery.get("published")):
+                        reasons.append("published child branch required")
+            except RuntimeErrorMessage:
+                reasons.append("live integration target or child branch is unavailable")
     base_ref_commit = retained_ref("base_ref", "base_ref")
     result_ref_commit = retained_ref("result_ref", "result_ref")
     registered_base = record.get("base_commit")
@@ -1110,6 +1278,22 @@ def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, A
         reasons.append("result_commit must be a lowercase full commit ID")
     elif result_ref_commit and result_ref_commit != result_commit:
         reasons.append("result_ref does not preserve result_commit")
+
+    if attestation.get("method") == "squash":
+        landed = retained_ref("landing_ref", "landing_ref")
+        if not landed or landed == result_ref_commit or landed != attestation.get("landing_commit"):
+            reasons.append("unverified squash mapping")
+        elif retained_root and result_ref_commit and base_ref_commit:
+            try:
+                parents = _git(retained_root, "show", "-s", "--format=%P", landed)
+                tree = _git(retained_root, "show", "-s", "--format=%T", landed)
+                merged = _squash_tree(retained_root, base_ref_commit, result_ref_commit, run)
+                if parents != base_ref_commit or tree != merged:
+                    reasons.append("squash mapping does not preserve the combined tree and parent")
+            except RuntimeErrorMessage as exc:
+                reasons.append(f"unverified squash mapping: {exc}")
+    elif attestation.get("method") != "retained":
+        reasons.append("unknown retention method")
 
     if record.get("kind") == "integration":
         author_commit = attestation.get("author_commit")
@@ -1147,6 +1331,27 @@ def _preflight_reasons(workspace: Path, run: dict[str, Any], record: dict[str, A
     return list(dict.fromkeys(reasons))
 
 
+def command_workspace_forget(args: argparse.Namespace) -> dict[str, Any]:
+    """Forget the registration only after the owner has removed its released copy."""
+    session = _identifier(args.session, "session")
+    data = _plugin_data(args.plugin_data)
+    with _state_lock(data):
+        state, run_id, run = _active_run(data, session)
+        if run.get("policy"):
+            _require_pinned_source(data, run)
+            operation_policy.selected_policy(sys.modules[__name__], run)
+        path = Path(args.path)
+        record = run["workspaces"].get(str(path))
+        if not record or record.get("owner") != session or not record.get("release_attestation"):
+            raise RuntimeErrorMessage("released workspace owner required")
+        _reject_link_ancestry(path.parent)
+        if os.path.lexists(path):
+            raise RuntimeErrorMessage("workspace still exists")
+        del run["workspaces"][str(path)]
+        _write_state(data,state)
+    return {"released": True, "run_id": run_id, "path": str(path)}
+
+
 def command_workspace_preflight(args: argparse.Namespace) -> dict[str, Any]:
     session = _identifier(args.session, "session")
     data = _plugin_data(args.plugin_data)
@@ -1155,7 +1360,18 @@ def command_workspace_preflight(args: argparse.Namespace) -> dict[str, Any]:
     record = run["workspaces"].get(str(workspace))
     if record is None:
         raise RuntimeErrorMessage(f"workspace is not registered to this run: {workspace}")
-    reasons = _preflight_reasons(workspace, run, record)
+    context = dict(run)
+    context["known_consumers"] = [
+        location for other in state["runs"].values()
+        for location in [other["author_repo"], *other.get("workspaces", {})]
+    ]
+    context["integration_root"] = run["author_repo"]
+    if run.get("policy"):
+        _require_pinned_source(data, run)
+        policy = operation_policy.selected_policy(sys.modules[__name__], run)
+        if policy.get("integration"):
+            context["integration_root"] = policy["integration"]["workspace"]
+    reasons = _preflight_reasons(workspace, context, record)
     return {"ready": not reasons, "disposition": "ready" if not reasons else "retain",
             "session_id": session, "run_id": run_id, "path": str(workspace), "reasons": reasons,
             "deletes_workspace": False}
@@ -1197,6 +1413,8 @@ def command_hook(args: argparse.Namespace) -> int:
                     print(str(state_error), file=sys.stderr)
                 return 0
             return 0
+        if active_data is None:
+            raise RuntimeErrorMessage("active session is missing its data root")
         _, run_id, run = active
         fingerprint = run.get("package_fingerprint")
         if not isinstance(fingerprint, str):
@@ -1234,7 +1452,7 @@ def command_hook(args: argparse.Namespace) -> int:
                 raise RuntimeErrorMessage("pinned recovery paths exceed the 1 KiB hook output budget")
             sys.stdout.buffer.write(encoded)
         return 0
-    except RuntimeErrorMessage as exc:
+    except (RuntimeErrorMessage, OSError) as exc:
         if is_dispatch:
             print(json.dumps(_deny("Spawn blocked: active orchestration runtime validation failed; inspect the bounded diagnostic."), separators=(",", ":")))
             print(str(exc)[:2048], file=sys.stderr)
@@ -1272,10 +1490,16 @@ def parser() -> argparse.ArgumentParser:
     operation.add_argument("--request", required=True)
     operation.add_argument("--reuse", help="compare retained evidence without invoking an adapter")
     operation.add_argument("--plugin-data")
+    placement = commands.add_parser("placement", help="prepare a project target or check a desktop placement report")
+    placement.add_argument("--session", required=True)
+    placement.add_argument("--run-id", required=True)
+    placement.add_argument("--request", required=True)
+    placement.add_argument("--plugin-data")
     for name, help_text in (
         ("workspace-register", "register an isolated workspace for a pinned run"),
         ("workspace-release", "record an external release statement for a workspace"),
         ("workspace-preflight", "check release and repository retention conditions"),
+        ("workspace-forget", "release a removed workspace registration"),
     ):
         workspace = commands.add_parser(name, help=help_text)
         workspace.add_argument("--session", required=True)
@@ -1285,6 +1509,7 @@ def parser() -> argparse.ArgumentParser:
             workspace.add_argument("--kind", required=True, choices=("worker", "integration"))
             workspace.add_argument("--base-commit", required=True)
             workspace.add_argument("--expected-head")
+            workspace.add_argument("--target")
         elif name == "workspace-release":
             workspace.add_argument("--attestation", required=True)
     hook = commands.add_parser("hook", help=argparse.SUPPRESS)
@@ -1307,12 +1532,16 @@ def main(argv: list[str] | None = None) -> int:
             result = command_workspace_register(args)
         elif args.command == "workspace-release":
             result = command_workspace_release(args)
+        elif args.command == "workspace-forget":
+            result = command_workspace_forget(args)
         elif args.command == "workspace-preflight":
             result = command_workspace_preflight(args)
         elif args.command == "policy-select":
             result = command_policy_select(args)
         elif args.command == "operation":
             result = command_operation(args)
+        elif args.command == "placement":
+            result = command_placement(args)
         else:
             raise RuntimeErrorMessage("unknown command")
         print(json.dumps(result, ensure_ascii=False, sort_keys=True))

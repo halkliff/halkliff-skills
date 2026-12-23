@@ -29,7 +29,28 @@ On a hold, stop affected dispatch/operations using available controls and report
 the matching hold's resolution and current brief; older messages cannot clear
 newer holds. Preserve useful work.
 
-For implementation, implement and test in the assigned workspace. For a review or
+For implementation, work against the coordinator's acceptance criteria.
+Before declaring readiness exercise changed behavior, every relevant new
+or edited test and directly affected existing behavior. Include observed
+results, test inputs, evidence references and unavailable checks with their
+impact. A missing prerequisite holds that behavior. Identify checks only
+the integration owner can perform. Cooperate with a coordinator who asks
+to reconcile changed files with coverage before handoff.
+Signal each ready behavior directly to the assigned verifier on an immutable
+revision. Use the [handoff procedure](workflow.md#continuous-verification).
+While the verifier works, continue independent edits, tests or preparation.
+Keep examined files untouched. If isolation is unavailable, wait before writing
+shared files. Send the latest cumulative result when it changes. Escalate
+a defect outside the granted repair scope. Submit when the assignment is done.
+
+As verifier, choose the main challenge, consequential alternate and predicted
+observable effects from the coordinator's assignment before opening the
+solution or worker evidence. Tell the coordinator immediately about missing
+requirements, contradictions and dependencies. Keep the probes private until
+the examination. An independently chosen test may match the worker's. Report
+any exposure that compromises independence. Preparation spends no start.
+
+Implement and test in the assigned workspace. For a review or
 verification assignment, inspect the specified candidate and evidence without
 editing it; report findings through the supplied review gate. Never attest to
 checks you did not observe or evidence you could not inspect.
@@ -46,8 +67,10 @@ For research, return complete relevant findings with sources, counterevidence
 and limits. Save a file only for reusable/substantial work or when requested.
 Apply unslop only if the assignment relays an explicit author request for it.
 
-After Orchestrator confirms correct integration, preserves needed commits and
-evidence elsewhere, and releases your checkout through your parent, clean it up.
+Apply the [delivery rules](git.md#integration-under-target-movement).
+Clean up an owned copy on release through your parent. For a local clone this
+requires confirmed integration. For an autonomous child PR it requires the
+final published revision and current local verification and review.
 Account for uncommitted and ignored files; preserve useful work. Confirm no active
 operation or dependent task uses it, and verify the exact absolute path is your
 assigned checkout before

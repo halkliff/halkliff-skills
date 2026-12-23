@@ -8,6 +8,7 @@ import hashlib
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -40,9 +41,18 @@ def _error(message: str) -> int:
 
 
 def _state(data: Path) -> dict[str, Any] | None:
-    _reject_links(data / STATE_NAME)
+    path = data / STATE_NAME
+    deadline = time.monotonic() + 0.25
     try:
-        result = json.loads((data / STATE_NAME).read_text(encoding="utf-8"))
+        while True:
+            _reject_links(path)
+            try:
+                result = json.loads(path.read_text(encoding="utf-8"))
+                break
+            except PermissionError:
+                if os.name != "nt" or time.monotonic() >= deadline:
+                    raise
+                time.sleep(0.01)
     except FileNotFoundError:
         return None
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
@@ -180,7 +190,6 @@ def main() -> int:
         if locator_data is not None and locator_data not in candidates:
             candidates.append(locator_data)
         selected = None
-        run_id = None
         run = None
         state_error: Exception | None = None
         locator_membership = locator_data is not None
@@ -197,7 +206,7 @@ def main() -> int:
                 continue
             active = True
             candidate_run = state["runs"].get(candidate_run_id) if isinstance(candidate_run_id, str) else None
-            selected, run_id, run = candidate, candidate_run_id, candidate_run
+            selected, run = candidate, candidate_run
             break
         if selected is None and locator_membership:
             active = True
@@ -207,6 +216,8 @@ def main() -> int:
             raise ValueError("locator-bound session has no matching active state binding")
         if not active:
             return 0
+        if selected is None:
+            raise ValueError("active session is missing its data root")
         data = selected
         if not isinstance(run, dict):
             raise ValueError("active session binding references a missing run")

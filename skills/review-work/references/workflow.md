@@ -22,13 +22,135 @@ role defaults, automatic commits, helper activation, installation, three-round
 correction loops or product integration. Existing plugin hooks are optional and
 are not prerequisites. Use native tools; add no daemon, MCP server or message bus.
 
+## Open a separate review
+
+Default to **full blind**. Scope and disclosure are independent. In a targeted
+review list the selected criteria, preserve their dependencies and state the
+boundary on every verdict. Keep unrelated findings separate. Only an explicit
+author decision selects staged disclosure.
+
+The original thread controls the review. It can recover author decisions,
+repository instructions and the exact candidate. Filter conflicting handoffs,
+prior reasoning, investigations, findings, scores and test outcomes out of all
+participant inputs. Check files, tools, memory, parent context, retrieval,
+messages, summaries, logs and dashboards. Verify the source and disclosure of
+every included standard, procedure, criterion, case and candidate input.
+Never forward the work chat or give assessors the controller's filesystem or
+result store. Require project placement before release. A participant may
+receive only its authorized observations, the filtered packet and the matching
+candidate inputs through a verified route. For independent judgment, use fresh
+participants without inherited context. Record any exposure. Stop affected
+assurance when isolation cannot be proved. A controller cannot certify its own
+prior assessment.
+
+Full blind reviews assess all obligations without prior judgments, even after
+findings freeze. Targeted blind reviews do the same for their named subset.
+Full staged and targeted staged reviews first freeze the independent record,
+then compare approved material within the chosen scope. Preserve discrepancies
+and the original independent result. Never let earlier scores substitute for
+current verification. For blind adjudication, obtain independent challenges to
+all cases and suspected defects using neutral probes. Withhold prior verdicts
+and reasoning. Resolve objections against independently obtained observations.
+
+### Use the controller
+
+After verifying the execution environment below, use Python 3.14 or later.
+From the installed review skill, run
+`python -I -B <core>/scripts/review.py ACTION --coord <absolute-contract>`.
+Supply a single UTF-8 JSON object on standard input, up to 1 MiB. Each operation
+returns JSON. Exit 2 refuses an invalid request. Resolve an interrupted call by
+checking its stage and immutable receipt before continuing. Retain the checkout.
+If opening was interrupted, repeat the identical open request in the same
+directory. The private initialization receipt binds the path, order, roles and
+captured inventory before database creation. Only an exact match can resume
+or return the existing binding before later stages. Preserve partial receipts,
+foreign files and mismatches. Hold those cases for custody reconciliation.
+Use a separate new directory and request for any subsequent review.
+
+1. **open** binds the author request, disclosure, participants, standards,
+   original cases and checkout inventory before assignment. Use the agreed
+   `threshold` and optional `scoring` object from the verification plan.
+   Supply `plan`, `good_from`, `bands` covering 0–10 without overlap and
+   `top_proof` mapping each required proof label to its meaning. For a
+   commissioned review, use the controller's exact resolved scale. Check
+   both roles receive the same scale in `packet`. For every 10, include one
+   `label: reference` per proof in the dimension's `evidence` or in
+   `overall_evidence` for the overall score. The default labels are `paths`
+   and `formal`. A revised mark needs the same support in its own evidence.
+   Withdrawal of a required proof removes the unsupported top mark.
+   The current Git
+   adapter requires a disconnected private clone with the same HEAD. Supply
+   the baseline, all changed paths and every relevant unchanged, ignored or
+   generated input. Reproduce the selected bytes and permissions. Require
+   cleanly readable regular files, no shared objects, unmerged paths or
+   hidden changes. Preserve staging and dependency evidence separately when
+   those distinctions matter. Stop if the available capture cannot establish
+   the required identity. Confirm the project, root, ownership and ability
+   to contain writes, including Git filters and child processes, first.
+2. **packet** takes a recipient ID. Check its output against the original
+   obligations and send only permitted material through the approved route.
+   Recheck isolation and authority on each operation. A local role name,
+   actor field or binding has no authentication power. The trusted controller
+   owns all commands and verifies the actual speakers and sources.
+3. **freeze** records the independent schema 2 assessment with provisional
+   verdict Incomplete, assessor ID, native source, exposure list and observed
+   cases. Bind each observation to a check and primary evidence. Preserve
+   unknowns, failed observations and objections. A partial packet cannot pass.
+4. **compare** is available once in staged mode. Name the frozen result, the
+   authorized input and the comparison. **adjudicate** records the separate
+   challenge, including every case, findings, objections and disclosures.
+   Publish the returned verification summary with scores, limits and gaps.
+5. Use **checkpoint** for any new material objection, correction awaiting
+   verification or exposure after the summary. Supply the current `decision`,
+   `summary_source`, new `source`, `objections` and `exposure` lists. It retains
+   the history and supersedes the decision. Have the designated adjudicator
+   identify withdrawn receipts across all judgments, including favorable
+   scores. Require independent proof for each remaining shortfall and each
+   affected claim that still stands. Record [the impact](reporting.md#late-evidence)
+   even for an unrelated gap. Changes required needs at least one surviving
+   ground. Exposure or unknown impact yields Incomplete. Communicate
+   the revised summary. The old digest cannot publish. This operation only
+   withholds assurance. It cannot raise a score or start another assessment.
+   Honor any requested pause. Reconcile any existing publication or lost
+   response before further action. A new assessment needs an author request.
+6. **report** binds the summary reference to that exact decision. Give the
+   author the offline HTML and handoff. **status** returns stage digests only
+   to the controller. Check the retained decision before reusing any result.
+
+For each frozen blocker, record a `findings` answer by ID with `upheld` and
+independent `source`. Confirm an established defect with its reproduction.
+Supply a `reason` and nonempty `evidence` to establish a provisional finding
+or disprove an allegation. Rejected allegations stay in the original record
+and their disposition appears in the report. Silence or a bare objection
+leaves a blocker unresolved. Record newly confirmed blocking defects under
+`additions` using full finding records with new IDs and applicable criteria.
+
+To establish a shortfall or correct a judgment, provide `requirements` by
+ID with `status`, `dimensions` by name with `score`, or `overall` with `score`.
+Each entry needs a reason and evidence. An unconfirmed low score or unmet
+requirement remains unassessed or unverified. A `proof` correction supplies
+its reason, evidence, complete checks and observations against the unchanged
+cases. Preserve each required check's name, kind, boundary and cases.
+Direct and revalidated coverage must match every required identity fact.
+Preserve additional actual facts and the older identity on reused rows.
+Verify the source behind each reference.
+
+An assessor awaiting independent verification records `complete: false`.
+The adjudicator establishes completion with a fresh challenge. Address each
+frozen material objection by its zero-based position in `resolutions` with a
+reason and independent evidence. Omissions stay open. Resolve concerns about
+the same finding and its related objection separately. A completed challenge
+alone cannot close missing proof or an unresolved objection.
+
+The executable examples in `tests/test_independent.py` exercise both scopes
+and both disclosure modes. Use the [operation fields](reporting.md#operation-fields)
+for the wire format. This procedure starts no implementation run.
+
 ## Recover and freeze the contract
 
-An initial review normally begins in a fresh chat. Retrieve the work chat and
-author-provided handoff, approved plan and amendments, repository instructions,
-applicable contracts and existing receipts. Keep authority explicit: author
-decisions and normative contracts establish expectations; source and observations
-establish behavior. Tests and implementation claims cannot amend the plan.
+Only the controller recovers the applicable decisions. Preserve original
+obligations and distinguish expectations from observations. No handoff,
+implementation claim or passing test can amend the plan.
 
 Record a compact contract with:
 
@@ -91,9 +213,13 @@ claims need a new snapshot or a stated limitation, never mixed-candidate evidenc
 
 Record each owned process, port, database/profile and workspace, its consumers and
 retained evidence. Serialize shared live resources unless isolation is proven.
-Record one absolute artifact root under the reviewer-owned checkout, normally
-`<reviewer-checkout>/.orchestration/<review-id>/`; the author's checkout stays
-read-only. Use that root for the contract, dataset, report and handoff.
+Bind exactly one absolute directory under the verified reviewer checkout
+outside the author's checkout, at
+`<reviewer-checkout>/.orchestration/<review-id>/`. Use that root for all
+evidence, probes, HTML, temporary files and browser output, with separate
+access for each role. Retain only an authorized reference in any implementation
+store. If isolation and placement cannot both hold, stop affected actions and
+continue safe inspection.
 Retire only resources with no remaining consumers after useful evidence survives;
 verify the exact resolved path and actual cleanup result. Keep report code in a
 retained owned clone/worktree when needed. A failed cleanup stays pending.
@@ -215,6 +341,17 @@ require a new test only when it contributes necessary distinct proof.
 
 ## Gather evidence and reconcile coverage
 
+For an orchestration workload, challenge the connection between formal
+assumptions and the actual consumer. Ask how a model could pass while the
+promised behavior fails. Check the independent challenger's concrete
+observations, counterexamples and limits. Confirm that changed tests ran
+and that meaningful allowed actions succeeded before relying on a rejection.
+Record preliminary findings independently and reconcile the worker and verifier
+evidence under the agreed disclosure rules. A comparison may preserve existing
+support during an open workflow decision. It cannot supply a missing case,
+raise a score or satisfy a commissioned review of different bytes. Preserve
+the separate review's original scope, isolation and inventory requirements.
+
 Cover the complete baseline-to-candidate change and every requirement. Trace real
 entry points through callers, ownership, dependencies, async/disposal transitions
 and observable effects. Expand scope only for a concrete exposed contract; record
@@ -287,8 +424,23 @@ only when its stated deliverables are actually done, even for a negative verdict
 An honestly bounded Incomplete can finish the assessment if its evidence gaps are
 reported; unfinished required child review/report work still prevents completion.
 
+For a requested standalone report, run `scratch` with empty arguments for
+temporary files. After `report`, use `deliver` from outside the private review
+directory. Pass the same controller and binding with the report's `decision`,
+`workspace` and `sha256` plus an absolute external HTML `destination`. Confirm
+independent access to that file. A different existing file blocks delivery.
+Retry the same request after interruption. Success removes private files,
+including the review database and render attempts, even for an adverse verdict.
+Retire the dedicated checkout through its owner. Keep only the author's report.
+
+A review commissioned as an orchestration gate stays available for its
+controller until acceptance. The controller checks its current decision and
+inventory and consumes the allocation at acceptance. Send investigation
+findings to the coordinator before releasing investigative material.
+
 Re-review starts only after a separate explicit request in this original review
-chat. Reuse its contract, decisions and finding IDs; identify the updated candidate,
-verify claimed repairs and relevant effects, and reuse only still-valid evidence.
+chat. Keep that chat as controller only. Verify an updated candidate with new independent
+participants and a new request in a separate review contract. Prior evidence
+stays outside blind inputs even when its applicability appears unchanged.
 Report new coverage gaps or changed requirements explicitly. It is another bounded
 review, with no automatic fixes, broad restart or inherited three-round counter.

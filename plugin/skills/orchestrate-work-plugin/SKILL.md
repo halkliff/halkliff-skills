@@ -60,3 +60,7 @@ Propose the plan in chat; defer setup until the host transitions to execution.
 Installation and activation need separate evidence. Claim hook coverage only for
 events observed on this host. Counters do not establish capacity, cost or completion.
 Snapshot paths stay pinned until explicit migration through core's hold/resume protocol.
+
+For a current workflow update, use the pinned core's `references/workflow.md`
+and its `scripts/workflow.py` if available. Keep the dashboard private.
+Controller session status alone cannot show integrated progress.

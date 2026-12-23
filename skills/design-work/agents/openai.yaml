@@ -1,0 +1,7 @@
+interface:
+  display_name: "Design work"
+  short_description: "Evaluate an engineering question and its evidence"
+  default_prompt: "Use $design-work to investigate this decision within my scope and propose a recommendation."
+
+policy:
+  allow_implicit_invocation: false

@@ -57,9 +57,27 @@ Reference existing requirements and briefs. Coordinators refine their worker
 breakdown within these boundaries. Update affected rows when dependencies,
 ownership or model choices change, applying route changes to future assignments.
 
-Before each implementation dispatch, check the brief's requirement basis,
-responsibility boundary, ownership, ready inputs, acceptance evidence and integration
-path. Resolve gaps within delegated discretion;
+Before dispatch or a change of approach, Orchestrator traces affected
+responsibilities through the approved contract, implementation, dependencies and
+actual consumers. Check for omitted prerequisites, ownership transfers,
+forbidden effects, races, interruption, recovery and retirement. Record only
+consequential findings in the existing plan. For each affected promise the
+coordinator supplies the expected outcome, a concrete failure and an observation
+that would distinguish it. Include the relevant assumptions and mandatory checks.
+
+For example, improving a passing Git delivery depends on recovering the old
+contribution and preview after collection. It also depends on enough capacity
+in every pool for the next worker. Verify the consumer and the reservation.
+
+Orchestrator may request an independent design challenge, an executable
+counterexample before implementation or complementary formal models. Material
+changes to the author's contract require approval and independent reconciliation.
+For authorized parent implementation, prefer an uninvolved coordinator to derive
+the brief from the accepted requirements. If unavailable, fix the same
+expectations before editing. Preserve independent assessment in either case.
+
+Check ownership, ready inputs, evidence access and the integration path.
+Resolve gaps within delegated discretion,
 escalate reserved decisions or material gaps through uncertainty. A sufficient plan
 proceeds within authorized scope without separate approval or preflight ACK.
 Host Plan mode follows
@@ -108,52 +126,134 @@ or reviewed shared-checkout state.
 
 ## Review gate
 
-During goal setup/planning, reuse author-supplied values. Ask once for any missing
-minimum critique score (1-10) or maximum total assessments (positive integer),
-suggesting 9/10 and three. Default only values left unspecified; record both settings
-in `plan.md` and review briefs. They neither resolve missing requirements nor
-authorize scope changes.
+Reuse the author's settings. Ask once for missing values during setup.
+Suggest 9/10 and three total rounds per outcome and stage. Record the threshold
+(integer 0–10) and round limit (positive integer) in the plan and briefs.
+Confirm the [scoring scale](verification.md#scoring-at-setup) with the floor.
+If the requested floor falls in the rework band, explain both interpretations.
+Ask for a revised floor or a complete author-approved scale before starting.
+When instructions conflict, show what each would do and ask about the
+unresolved difference. Preserve settled decisions outside the conflict.
 
-Batch substantial deliverables for acceptance: consequential designs before
-implementation, implementation slices before integration, and the integrated result
-before completion. Keep batches small and coherent; cover relevant architecture,
-public behavior, security and component boundaries. Include routine edits in their
-enclosing batch. Independent work may continue during review; integrate passing
-slices promptly and check combined behavior before releasing them as prerequisites.
-For large designs, reconcile key interfaces and exercise a narrow representative
-path before expanding the frozen design; preserve every accepted requirement and
-assessment limit.
+Require acceptance criteria before assigning a task. Specify the source,
+observable result or inspectable property, relevant cases and forbidden effects.
+Return vague or missing criteria to the coordinator. Name the exact deliverable,
+critical dimensions, evidence access and how the task contributes to the workload.
+Keep the original expectation through reassignment. Recheck affected judgments
+when that expectation changes.
 
-Each assessment round evaluates one identified candidate revision:
+Review consequential designs before implementation, coherent workloads before
+integration and the integrated result before completion. Include routine edits in
+their enclosing workload. For a large design, exercise a representative path
+across key interfaces early. Continue independent work while a review runs.
 
-1. The responsible coordinator reviews the artifact against the brief with concrete
-   findings, checking requirement provenance and boundary ownership as well as
-   correctness. If the coordinator substantially implemented the candidate, use a
-   separate reviewer on the [resolved review route](runtime.md#model-routing).
-   Orchestrator owns review of the integrated result.
-2. A verifier separate from the implementers and reviewer uses the resolved
-   verifier route. It inspects requirements, artifact and evidence before consulting
-   the reviewer's conclusions. From the changed owner paths, it independently selects
-   a material alternate exit or transition to challenge against the expected
-   result and forbidden effects. It returns a 1-10 score, criterion-linked reasons,
-   blocking findings, optional refinements and evidence limits. Give reviewers/verifiers the worker
-   guide, this gate and a bounded brief; they remain leaves.
-3. Accept only when the score meets the agreed threshold, every agreed functional
-   and non-functional requirement for the batch has evidence, relevant checks pass,
-   and no blocking finding or consequential uncertainty remains unresolved.
-   A score cannot compensate for a failed or unverified requirement.
-4. Otherwise, return concrete deficiencies to the workers and assess their corrected
-   candidate. Reuse valid evidence; recheck changed inputs and affected criteria.
-   The default three assessments comprise one initial assessment and two correction/
-   reassessment rounds. Reviewer failures count even before verification; fixes
-   before verification do not hide an assessment.
+### Who checks what
 
-At 9/10, only optional refinements remain. Scores express judgment supported by
-findings, not measured correctness. Below-threshold scores require deficiencies
-against agreed criteria; optional polish alone cannot justify another round.
-Stop at the first pass.
+- **Worker.** Deliver the output and [evidence](verification.md) for each
+  criterion. Include failures, untested cases and limits. Give both assessors
+  access to the relevant implementation, checks and results within their
+  permissions. Missing required access leaves the claim unverified.
+- **Verifier.** First form the challenge from the coordinator's original task,
+  requirements and project constraints. Select the main claim, an alternate
+  case and the expected effects before seeing the solution, tests or conclusions.
+  Report missing requirements or dependencies immediately. Keep the intended
+  probe private. Then independently check the worker's actual output against the
+  original criteria before seeing reviewer conclusions. Exercise the main
+  promise and select a consequential alternate path. Record the observed
+  effects, including any forbidden change, against the exact candidate.
+- **Reviewer.** Cover a coherent workload, which may span many workers and
+  verifiers. Check requirements, correctness, interfaces, failure paths and
+  applicable formal evidence. Record your own preliminary judgment before
+  consulting verifier conclusions. Then inspect both the work and the verifier
+  reports. Challenge missing cases, reconcile disagreements from evidence and
+  explain changes in your final judgment. Preserve the original findings.
+- **Coordinator and Orchestrator.** Name an independent verifier for the joined
+  candidate, even when no single worker owns the journey. Check interactions
+  across tasks. Separate task passes cannot establish the combined behavior.
+  The coordinator owns local decisions. Orchestrator owns integrated acceptance.
 
-At the limit, hold the failed batch and its dependents through uncertainty. Preserve
+Use the [resolved routes](runtime.md#model-routing), the worker guide and bounded
+briefs. Reviewer and verifier are distinct leaves, independent of implementers
+and each other. Choose their number to fit the work. One reviewer can cover
+multiple verified outputs. Keep each disposition linked to its own candidate.
+
+Use subagents for workers, verifiers and reviewers. Reserve project chats for
+coordinators. Bring a verifier in when a delivery is ready or preparation helps.
+Reassign or retire assessors when their duties end. Keep workers available for
+authorized repairs. Check capacity before allocating another agent.
+
+A verifier can hold a failed obligation and its dependents. A reviewer can
+recommend a wider pause on systemic evidence. The coordinator decides whether
+to suspend its workstreams and records how it addressed the risk. Escalate
+cross-coordinator impact to Orchestrator. Keep unrelated work moving.
+
+Orchestrator can change strategy within the approved contract. For a recurring
+failure, explain the common cause and use a discriminating test that fails
+under the previous approach. Demonstrate coverage of the whole failure class
+before another formal round. Distinct failures require evidence of progress.
+
+### Decide and report
+
+Both roles score overall and each critical dimension independently with integers
+from 0 to 10. Map dimensions to observable consequences for verification and
+the full brief for review. Require both scores to meet the threshold in every
+dimension and overall. Every required functional and nonfunctional criterion
+needs applicable proof. A failed check, missing required evidence or unresolved
+material objection blocks acceptance regardless of score.
+
+Send the coordinator and Orchestrator one account of the scope, candidates,
+evidence, scores, objections, limits and recommended next action. Keep both
+judgments. Mark any step skipped after an early failure. A report grants no
+permission to edit. The owner may direct a correction only within existing
+authority, with no applicable hold and with resources and rounds remaining.
+Reuse only independently justified evidence. Recheck changed inputs and effects.
+
+Spend one formal round across the independent judgments on a candidate.
+Count [verification starts](workflow.md#continuous-verification) separately
+for each distinct implementation obligation. Count a
+failure even when the other role has yet to start. A preliminary judgment and
+its reconciliation on the same candidate are one assessment. A corrected
+candidate requires reassessment of affected claims. The default limit includes
+the first attempt.
+
+Orchestrator chooses validation order. Normally run expensive validation and
+review together after focused checks and relevant incremental verification.
+Consider shared resources, remaining rounds and likely rework. Record preliminary
+findings independently and report material objections immediately. Wait for all
+checks due at each decision. Never reclassify an adverse assessment as preparation.
+
+The coordinator decides local impact. Orchestrator owns integrated or
+cross-workload impact. Apply [comparison](workflow.md#compare-live-evidence)
+to both incremental additions and corrections. Require independent confirmation
+when the decision-maker authored the change, the change touches supporting
+evidence, or impact is uncertain. Orchestrator can demand it for every comparison.
+When comparison cannot establish continuing support, hold the affected claims
+and their consumers for fresh assessment.
+
+By default, 0–7 means poor work with multiple issues requiring rework.
+8 means good work with gaps in quality or path coverage. 9 means the same
+with greater confidence grounded in the evidence. Reserve 10 for excellent
+work with all in-scope paths exercised and a formal guarantee of the agreed
+behavior. Cite the proof, scope and assumptions. Apply the approved project
+scale when one exists. Report missing evidence as unverified.
+
+After a pass, pursue actionable findings while the necessary review and
+verification allowances and authority remain. Explain the proposed change
+and preserve the passing delivery before a separate assignment. Check the
+revision independently and record the actual marks, including lower ones.
+Compare each role's overall and individual scores with its own previous marks.
+Promote only if every score holds or improves and every required check passes.
+Repeat with the strongest qualifying delivery. Stop when no useful authorized
+change remains or a required allowance runs out. Keep the valid pass and report
+residual gaps. A finding that also undermines the earlier delivery blocks both.
+Never spend a round just to consume the budget or raise a score by negotiation.
+
+At the limit, hold the failed batch and its dependents through uncertainty.
+For an otherwise passing workstream, Orchestrator may authorize a
+[bounded correction](workflow.md#bounded-correction) under existing edit authority
+if the earlier judgments can reasonably survive. This does not authorize another
+examination or judgment. Reassess the explanation after a failed correction.
+Preserve
 useful work; escalate findings, attempted fixes and a recommendation to Orchestrator
 and, if unresolved, the author. Only the author may grant extra rounds or change the
 gate. No nested correction loops or counter resets: changing agents, rephrasing an
@@ -161,10 +261,17 @@ assignment or replacing its batch preserves the count for the same unmet outcome
 Escalate known requirement conflicts or missing author intent immediately. Hold only
 affected work; goal lifecycle rules still apply.
 
+When asking the author for a decision, explain the affected behavior, what
+happened, the consequences of each option and your recommendation. Say exactly
+what approval would allow. Keep tracking codes in the records. The request
+must make sense without opening a link or knowing the team's shorthand.
+
 Keep one current assessment in task state (root state for the integrated result):
 batch/candidate, round/limit, reviewer/verifier IDs, score, criterion-to-evidence pointers,
 unresolved findings and next action. Use native messages for review traffic and
-retain accepted evidence through this protocol.
+release evidence at the [applicable milestone](workflow.md#artifact-lifetimes).
+Hold investigative findings only until the coordinator takes them into the
+decision. Findings never extend implementation authority.
 
 ## Messages and artifacts
 
@@ -187,9 +294,9 @@ only what the runtime reports; the next substantive result identifies the revisi
 used. Silence is not a reason to resend an assignment. Preserve cursors/task IDs
 to avoid duplicate mutations on retries.
 
-Artifacts hold reusable findings, contracts and evidence. Freeze accepted evidence
-at review/author-decision boundaries, not each turn. Version changed evidence and
-invalidate affected dependents. Holds and ACKs have one authority:
+Freeze current evidence for open decisions. Replace superseded notifications and
+release obsolete snapshots when their last reader finishes. Remove private
+records when their decision clears. Holds and ACKs have one authority in
 [uncertainty.md](uncertainty.md).
 
 ## Current state
@@ -259,4 +366,6 @@ Pin each run to a committed source revision or immutable installed snapshot.
 An installation update does not migrate a live run. At an author-chosen boundary,
 stop affected assignments, preserve useful work and approved evidence, carry open
 requirements/holds into compact state, and send revised paths/contracts. Existing
-holds remain active. Never purge live records as a side effect of editing a skill.
+holds remain active. Follow the [transfer and rollback guide](../../configure-orchestration/SKILL.md#move-a-paused-workflow)
+for a compatible native workflow or an independently verified successor.
+Never purge live records as a side effect of editing a skill.

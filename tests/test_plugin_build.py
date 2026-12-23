@@ -123,7 +123,7 @@ class PluginBuildTests(unittest.TestCase):
         (self.repo / "scripts").mkdir()
         shutil.copyfile(BUILDER, self.repo / "scripts" / "build_plugin.py")
         shutil.copyfile(INSTALLER, self.repo / "scripts" / "install.py")
-        manifest_data = {
+        manifest_data: dict = {
             "schema_version": 1,
             "upstreams": [{
                 "id": "fixture-upstream",
@@ -143,6 +143,15 @@ class PluginBuildTests(unittest.TestCase):
                 "files": [{"source": "skills/review-work/SKILL.md", "target": "SKILL.md"}],
             }],
         }
+        for name in ("orchestrate-work", "configure-orchestration", "design-work"):
+            core = self.repo / "skills" / name / "SKILL.md"
+            core.parent.mkdir(parents=True, exist_ok=True)
+            core.write_text(name + " fixture", encoding="utf-8")
+            manifest_data["skills"].append({
+                "name": name, "files": [{"source": f"skills/{name}/SKILL.md", "target": "SKILL.md"}],
+            })
+            if name != "orchestrate-work":
+                shutil.copytree(SOURCE_ROOT / "plugin/skills" / name, plugin / "skills" / name)
         (self.repo / "dependencies.json").write_text(json.dumps(manifest_data), encoding="utf-8")
         (self.repo / ".gitmodules").write_text(
             '[submodule "fixture-upstream"]\n\tpath = upstream/demo\n\turl = https://example.invalid/fixture.git\n',
@@ -196,7 +205,12 @@ class PluginBuildTests(unittest.TestCase):
         self.assertEqual((self.destination / "support/skills/demo/assets/local.bin").read_bytes(), b"local asset\x00\xfe")
         self.assertEqual((self.destination / "LICENSE").read_text(encoding="utf-8"), "Top-level license\n")
         self.assertFalse((self.destination / "unlisted-secret.txt").exists())
-        self.assertEqual(sorted(path.name for path in (self.destination / "skills").iterdir()), ["orchestrate-work-plugin"])
+        self.assertEqual(sorted(path.name for path in (self.destination / "skills").iterdir()),
+                         ["configure-orchestration", "design-work", "orchestrate-work-plugin"])
+        for name in ("design-work", "configure-orchestration"):
+            wrapper = self.destination / "skills" / name
+            self.assertIn(f"support/skills/{name}/SKILL.md", (wrapper / "SKILL.md").read_text())
+            self.assertIn("allow_implicit_invocation: false", (wrapper / "agents/openai.yaml").read_text())
         self.assertTrue((self.destination / ".codex-plugin/plugin.json").is_file())
 
         info = json.loads((self.destination / "build-info.json").read_text(encoding="utf-8"))

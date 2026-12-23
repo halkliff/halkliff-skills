@@ -17,7 +17,8 @@ setup scripts.
 
 ## Install
 
-Requirements: Git and Python 3.10 or later. Run from a Git checkout of this
+Use Git and Python 3.14 or later for the workflows. The installer itself
+works with Python 3.10 or later. Run from a Git checkout of this
 repository, not a source archive that omits the submodules and Git metadata.
 
 ```sh
@@ -67,18 +68,19 @@ installation needs fresh calibration before regular reliance on its Ready verdic
 Build the review package with:
 
 ```sh
-python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkliff-review-0.2.2
+python scripts/build_plugin.py --plugin review --dest work/plugin-package/halkliff-review-0.3.0
 ```
 
 Build the local plugin with its selected dependency resources:
 
 ```sh
-python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.2.4
+python scripts/build_plugin.py --dest work/plugin-package/halkliff-orchestration-0.3.0
 ```
 
-The plugin exposes `$orchestrate-work-plugin`, a small adapter to the existing
-workflow. Its dependency instructions are bundled as resources and loaded by
-path. Your standalone skills remain available under their existing names.
+The orchestration plugin exposes `$orchestrate-work-plugin`, `$design-work`
+and `$configure-orchestration`. Both plugins carry the shared Python core and
+their dependencies as private resources. You can still invoke all four workflows
+as standalone skills.
 
 Explicitly activated runs use pinned runtime snapshots, dispatch checks,
 compact recovery context, observed event counters and checkout retirement
@@ -100,6 +102,13 @@ The check exercises worker dispatch, startup, completion and context recovery
 with local model replies. The separate review plugin has no hooks.
 
 ## Use
+
+Invoke `$design-work` to evaluate an engineering decision or explain a trace.
+Invoke `$configure-orchestration` to preview settings or apply an approved
+change to an existing run. For upgrades, follow the
+[transfer and rollback guide](skills/configure-orchestration/SKILL.md#move-a-paused-workflow).
+Neither starts implementation. Use `$review-work`
+for a separate assessment. Both plugins use their own pinned resources.
 
 Invoke `$orchestrate-work` with the work you want to pursue. Setup uses
 `in-your-own-words`, `sharpen` and `define-goal`. The
@@ -199,6 +208,19 @@ read-only and returns a proposal. Use `grill-me` for a design interview or
 `grill-with-docs` for an interview with glossary work. Neither starts
 implementation. Reload the client if the skill inventory needs a refresh.
 
+## Continuous verification
+
+Workers can hand an immutable snapshot to an independent verifier while they
+continue other work. The [controller actions](skills/orchestrate-work/references/workflow.md#continuous-verification)
+separate started checks from formal workload reviews. Each distinct obligation
+defaults to three checks. Extra capacity needs author approval. A new commit or
+replacement worker preserves the existing allowance.
+
+Use [artifact lifetimes](skills/orchestrate-work/references/workflow.md#artifact-lifetimes)
+to remove failed attempts, private reports and duplicate deliveries when their
+last use ends. Use the [Git rules](skills/orchestrate-work/references/git.md#integration-under-target-movement)
+to recheck affected open children when a target moves.
+
 ## Completion
 
 Accepted runs end with one `<coord-root>/handoff.md`, linked to the existing
@@ -212,9 +234,9 @@ pinned instructions until you explicitly migrate them.
 
 | Source | Selected skills |
 | --- | --- |
-| This collection | `orchestrate-work`, `review-work`, `define-goal` |
+| This collection | `orchestrate-work`, `design-work`, `configure-orchestration`, `review-work`, `define-goal` |
 | pstack, adapted for Codex | `pstack-principles`, `unslop`, `how`, `why`, `blast-radius`, `no-comments`, `benchmark-checklist`, `correct`, `in-your-own-words`, `sharpen`, `no-prose`, `create-verification-skill`, `maintain-verification-skill` |
-| Matt Pocock, with selected compatibility adaptations | `grilling`, `grill-me`, `grill-with-docs`, `writing-for-agents`, `domain-modeling`, `codebase-design`, `research`, `handoff`, `ea`, `chief-of-staff`, `perfect-docs` |
+| Matt Pocock, with selected compatibility adaptations | `grilling`, `grill-me`, `grill-with-docs`, `writing-for-agents`, `domain-modeling`, `codebase-design`, `research`, `handoff`, `ea`, `chief-of-staff`, `perfect-docs`, `diagnosing-bugs` |
 | Additional pstack skills | `create-formal-verification-skill`, `maintain-formal-verification-skill`, `statechart`, `reframe` |
 
 Use the formal verification pair to create or maintain a repeatable check for a

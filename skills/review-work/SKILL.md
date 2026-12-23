@@ -11,15 +11,24 @@ explicit request in this same original review chat.
 
 ## Establish the review
 
-Read [workflow.md](references/workflow.md) before setup or dispatch. Recover the
-approved plan, amendments, repository instructions, work-chat context and supplied
-handoff. Check claims against source. Identify the baseline and actual candidate,
-including dirty changes, before using implementation evidence. Ask only about
-material gaps or contradictions that the available records cannot resolve.
+Read [workflow.md](references/workflow.md) before setup or dispatch. The original
+review thread controls disclosure. Default to full scope and blind throughout.
+A targeted verdict applies only to its named criteria. Staged disclosure
+requires explicit author selection and a frozen independent assessment first.
+Recover original decisions, verify the exact candidate including dirty files
+and provide fresh readers with filtered inputs. Keep prior judgments, results
+and investigations out of messages, memory, files and tools. Disclose exposure.
+Unproved separation leaves affected assurance Incomplete.
+
+Bind one private contract under the verified reviewer checkout before
+dispatch. Use the [controller operations](references/workflow.md#use-the-controller).
+For re-review the original chat remains controller only. Use a new contract,
+fresh assessors and independent adjudication. Carry prior identity and history
+privately. The controller never promotes adjacent approvals.
 
 Use [profile.md](references/profile.md) to confirm applicable review methods and
-project criteria. Cover the whole change, every functional and non-functional
-requirement, and its relevant blast radius. Keep unrelated discoveries separate.
+project criteria. Cover every in-scope functional and non-functional requirement and its
+relevant blast radius. Keep unrelated discoveries separate.
 Reuse accepted criteria; obtain author agreement before changing acceptance.
 
 Reuse `orchestrate-work` setup, dispatch, uncertainty and resource lifecycle as
@@ -39,7 +48,8 @@ uncertainty and decisions.
 
 ## Review and challenge
 
-Reviewers may write code only in their own clones or worktrees. This absolute
+All review artifacts belong under the assigned private contract inside
+the reviewer checkout. Keep author and implementation stores read-only. This absolute
 boundary includes temporary tests, probes, generated code and lint/format fixes.
 Use the cheapest safe isolation that reproduces the candidate and protects the
 author's checkout, application data and concurrent work.

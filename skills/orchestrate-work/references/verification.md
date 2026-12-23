@@ -26,6 +26,55 @@ Change a selected run method prospectively through its owner; its current
 conditions remain binding until reconciled. A lighter future method cannot
 upgrade an earlier partial observation or erase failed evidence.
 
+## Scoring at setup
+
+Ask once during setup, “Does the default scale describe good work in this
+project, and what floor should each assessor require?” Reuse a settled answer.
+Show the [default meanings](protocol.md#review-gate) and an example at the
+requested floor. A floor of 5 would accept work the default scale calls poor.
+Resolve that conflict with the author before dispatch.
+
+Record any custom scale in this verification plan. Include all integer bands
+from 0 through 10, the first good mark, what distinguishes each band, the
+proof required for a top mark and the approval source. Use the same
+[settings](workflow.md#scoring-and-improvement) in the controller and the
+review packet. A change to the scale requires impact review and fresh
+judgments on affected work. Keep previous charges. No scale waives required
+behavior, evidence, independent assessment or material objections.
+
+## Choose meaningful evidence
+
+Choose a check that would distinguish the required behavior from a plausible
+failure on this project. A focused unit test may settle a local rule. Use a
+joined exercise when the promise depends on several owners or transitions.
+Test counts and coverage percentages cannot show which effects were checked.
+
+Before a worker hands off a behavior, exercise the changed paths and directly
+affected behavior. Run each relevant added or edited test, including cases whose
+inputs alone changed. The coordinator may reconcile the actual change against
+the results before verification. Record unavailable checks and effects on claims.
+
+For example, render a menu, open it, change a value and observe the change.
+Close it, try to change the value again and check that neither the value nor
+the action count changes. Include relevant alternate inputs such as a keyboard
+shortcut. Showing the action worked while open rules out a permanently broken
+handler passing the closed-state check.
+
+Record what each execution observed. Describe separately what a model or proof
+establishes and under which assumptions. Retain agreed mandatory checks. For
+required formal properties, have someone independent of the model and code
+challenge the actors, bounds and assumptions. Exercise a negative control
+such as removing a guard in isolation and replay the trace at the real entry
+point. For every consequential assumption, describe how the model could pass
+while the actual system fails. Identify the consumer, check the concrete fact
+that would make the assumption true and state the observation and limits.
+For example, after a rejected replacement, exercise both earlier Git commits
+after collection in a disposable repository. Recording the commit IDs alone
+cannot show that Git kept them. When an interaction is essential to a formal
+claim, model it or obtain complementary proof. The reviewer checks that evidence
+and names the challenger. Choose an architecture, testing layer and formal
+method suited to the project.
+
 ## Define each procedure
 
 Use one compact row or recipe per distinct requirement/journey:
@@ -98,10 +147,10 @@ required paths remain blocked, not passing.
 
 Reports map criteria to source, executed evidence and limits; identify failures,
 unmet prerequisites and unverified environments. Teardown exact owned resources,
-check path containment before cleanup, and confirm evidence survives. Preserve the
-author's instances/data. Freeze accepted procedure/evidence at existing review
-boundaries; changed inputs invalidate only affected claims. Use the existing
-handoff rather than an additional verification completion report.
+check containment and keep observations available for the open decision.
+Apply [artifact lifetimes](workflow.md#artifact-lifetimes) as soon as each
+decision clears. Preserve the author's instances and project tests.
+Changes to inputs invalidate affected claims. Record results in the current handoff.
 Keep source review, private commits, build, installed public callers, integrated
 acceptance and hosted CI/Golden/publication distinct. Exercise the real caller
 required by the claim; a private helper or manifest cannot substitute for it.

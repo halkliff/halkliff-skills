@@ -63,8 +63,126 @@
           "target": "scripts/git_workflow.py"
         },
         {
+          "source": "skills/orchestrate-work/references/workflow.md",
+          "target": "references/workflow.md"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workflow.py",
+          "target": "scripts/workflow.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/settings.py",
+          "target": "scripts/workcore/settings.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/store.py",
+          "target": "scripts/workcore/store.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/runtime.py",
+          "target": "scripts/workcore/runtime.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/resources.py",
+          "target": "scripts/workcore/resources.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/retirement.py",
+          "target": "scripts/workcore/retirement.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/assurance.py",
+          "target": "scripts/workcore/assurance.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/verification.py",
+          "target": "scripts/workcore/verification.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/continuity.py",
+          "target": "scripts/workcore/continuity.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/git_port.py",
+          "target": "scripts/workcore/git_port.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/landing.py",
+          "target": "scripts/workcore/landing.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/custody.py",
+          "target": "scripts/workcore/custody.py"
+        },
+        {
           "source": "skills/orchestrate-work/references/verification.md",
           "target": "references/verification.md"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/design.py",
+          "target": "scripts/workcore/design.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/independent.py",
+          "target": "scripts/workcore/independent.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/migration.py",
+          "target": "scripts/workcore/migration.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/configuration.py",
+          "target": "scripts/workcore/configuration.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/knowledge.py",
+          "target": "scripts/workcore/knowledge.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/dashboard.py",
+          "target": "scripts/workcore/dashboard.py"
+        },
+        {
+          "source": "skills/orchestrate-work/scripts/workcore/views.py",
+          "target": "scripts/workcore/views.py"
+        }
+      ]
+    },
+    {
+      "name": "design-work",
+      "files": [
+        {
+          "source": "skills/design-work/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "skills/design-work/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "skills/design-work/scripts/design.py",
+          "target": "scripts/design.py"
+        },
+        {
+          "source": "skills/design-work/references/examples.md",
+          "target": "references/examples.md"
+        }
+      ]
+    },
+    {
+      "name": "configure-orchestration",
+      "files": [
+        {
+          "source": "skills/configure-orchestration/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "skills/configure-orchestration/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "skills/configure-orchestration/scripts/configure.py",
+          "target": "scripts/configure.py"
         }
       ]
     },
@@ -94,6 +212,10 @@
         {
           "source": "skills/review-work/references/reporting.md",
           "target": "references/reporting.md"
+        },
+        {
+          "source": "skills/review-work/scripts/review.py",
+          "target": "scripts/review.py"
         },
         {
           "source": "skills/review-work/scripts/render_report.py",
@@ -1133,6 +1255,23 @@
         "upstream": "cursor-pstack",
         "path": "upstream/cursor-plugins/pstack/skills/no-prose"
       }
+    },
+    {
+      "name": "diagnosing-bugs",
+      "files": [
+        {
+          "source": "adapters/diagnosing-bugs/SKILL.md",
+          "target": "SKILL.md"
+        },
+        {
+          "source": "adapters/diagnosing-bugs/agents/openai.yaml",
+          "target": "agents/openai.yaml"
+        },
+        {
+          "source": "upstream/mattpocock-skills/LICENSE",
+          "target": "LICENSE.upstream.txt"
+        }
+      ]
     }
   ]
 }

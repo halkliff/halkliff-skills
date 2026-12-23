@@ -8,7 +8,6 @@ import base64
 import hashlib
 import html
 import json
-import math
 import os
 from pathlib import Path, PureWindowsPath
 import re
@@ -51,8 +50,8 @@ def boolean(value, path):
 
 
 def score(value, path):
-    if type(value) not in (int, float) or not math.isfinite(value) or not 0 <= value <= 10:
-        fail(path, "expected a finite number from 0 to 10")
+    if type(value) is not int or not 0 <= value <= 10:
+        fail(path, "expected an integer from 0 to 10")
 
 
 def strings(value, path):
@@ -195,14 +194,14 @@ def validate(data):
         path = f"checks[{index}]"
         fields(item, path, ("name", "status", "required", "evidence", "kind", "coverage"))
         choice(item["kind"], path + ".kind", ("assertion", "source_proof", "measurement"))
-        choice(item["status"], path + ".status", ("passed", "failed", "not_run", "recorded"))
-        if item["kind"] == "measurement" and item["status"] not in ("recorded", "not_run"):
+        choice(item["status"], path + ".status", ("passed", "failed", "not_run", "recorded", "unverified"))
+        if item["kind"] == "measurement" and item["status"] not in ("recorded", "not_run", "unverified"):
             fail(path, "a measurement records observations; it cannot claim assertions passed or failed")
         if item["kind"] != "measurement" and item["status"] == "recorded":
             fail(path, "recorded status is only for measurements")
         boolean(item["required"], path + ".required")
         strings(item["evidence"], path + ".evidence")
-        if item["status"] != "not_run" and not item["evidence"]:
+        if item["status"] not in ("not_run", "unverified") and not item["evidence"]:
             fail(path, "a completed check needs recorded evidence")
         complete_status = "recorded" if item["kind"] == "measurement" else "passed"
         if item["required"] and item["status"] != complete_status:
@@ -435,34 +434,29 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, epilog="The caller must establish workspace ownership. Git/path checks do not prove ownership, evidence truth, score calibration, or review completeness.")
     parser.add_argument("review", type=Path)
     parser.add_argument("--check", action="store_true", help="validate only; write nothing")
+    parser.add_argument("--preview", action="store_true", help="print an unbound HTML preview without publishing a decision")
     parser.add_argument("--workspace", type=Path, help="root of the caller-owned review clone/worktree")
     parser.add_argument("--output", help="HTML output path relative to --workspace")
     args = parser.parse_args(argv)
-    if args.check and (args.workspace is not None or args.output is not None):
+    if args.check and args.preview:
+        parser.error("choose check or preview")
+    if (args.check or args.preview) and (args.workspace is not None or args.output is not None):
         parser.error("--check cannot be combined with output options")
-    if not args.check and (args.workspace is None or args.output is None):
-        parser.error("rendering requires both --workspace and --output")
+    if not (args.check or args.preview) and (args.workspace is None or args.output is None):
+        parser.error("use --check, --preview or the bound review.py report operation")
     try:
         data = json.loads(args.review.read_text(encoding="utf-8-sig"), object_pairs_hook=reject_duplicate_keys,
                           parse_constant=lambda value: fail("JSON", "nonfinite number: " + value))
         gaps = validate(data)
         if args.check:
-            print(f"Valid recorded review: {data['verdict']}; {len(gaps)} recorded gating gap(s). Evidence truth and score calibration are not checked.")
+            print(f"Archived record only. Valid recorded review: {data['verdict']}; {len(gaps)} recorded gating gap(s). Evidence truth and score calibration are not checked.")
             return 0
-        target = output_path(args.workspace, args.output)
-        if target.resolve() == args.review.resolve():
-            fail("output", "cannot replace the input JSON")
-        payload = render(data, gaps)
-        if target.exists():
-            if target.read_bytes() != payload:
-                fail("output", "refusing to overwrite an existing report with different content")
-        else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            reject_links(target)
-            with target.open("xb") as stream:
-                stream.write(payload)
-        print(f"Rendered {target}. The caller must establish workspace ownership; evidence truth and score calibration are not checked.")
-        return 0
+        if args.preview:
+            data["title"] = "Unbound preview · " + data["title"]
+            sys.stdout.buffer.write(render(data, gaps))
+            return 0
+        output_path(args.workspace, args.output)
+        fail("output", "only the bound review.py report operation may publish a review")
     except (InvalidReview, OSError, UnicodeError, json.JSONDecodeError, RecursionError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
